@@ -16,7 +16,7 @@ Write-Host "Aktuelle Zeit: $currentTime"
 
 ## Ausführen eines PowerShell Scripts
 
-Bevor du ein PowerShell-Script ausführen kannst, stelle sicher, dass die Ausführungsrichtlinie auf deinem System die Ausführung von Scripts zulässt. Mehr dazu findest du [hier](/docs/powershell/execution-policies/).
+Bevor du ein PowerShell-Script ausführen kannst, stelle sicher, dass die Ausführungsrichtlinie auf deinem System die Ausführung von Scripts zulässt. Mehr dazu findest du [hier](../execution-policies/).
 
 Während unserer Schulung wäre es Sinnvoll diese auf `RemoteSigned` zu setzen, um sicherzustellen dass unsere Scripte ausführbar sind.
 

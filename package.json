@@ -3,13 +3,14 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
-    "dev": "astro dev",
-    "start": "astro dev",
-    "build": "pnpm check && astro build",
+    "dev": "node scripts/diagram-assets.mjs && astro dev",
+    "start": "pnpm dev",
+    "build": "pnpm check && node scripts/diagram-assets.mjs && astro build",
     "preview": "astro preview",
     "astro": "astro",
     "slides": "cp -r ./src/content/docs/slides ./public",
-    "check": "astro check"
+    "check": "node scripts/diagrams.mjs --check && astro check",
+    "diagrams:generate": "node scripts/diagrams.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.0",

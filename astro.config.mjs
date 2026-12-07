@@ -6,11 +6,13 @@ import react from "@astrojs/react";
 // https://astro.build/config
 export default defineConfig({
   site: "https://evilweasel.github.io",
-  base: "/docs",
+  base: process.env.DOCS_PREVIEW === "1" ? "/portfolio-preview/docs" : "/docs",
+  outDir: process.env.DOCS_PREVIEW === "1" ? "./dist-preview" : "./dist",
   integrations: [
     react(),
     starlight({
       title: "Unterrichtsmaterial",
+      head: process.env.DOCS_PREVIEW === "1" ? [{ tag: "meta", attrs: { name: "robots", content: "noindex, nofollow" } }] : [],
       description:
         "Guides, Ressourcen und Referenzen rund um Anwendungsentwicklung, Systemintegration und andere IT-Themen.",
       locales: { root: { label: "Deutsch", lang: "de" } },

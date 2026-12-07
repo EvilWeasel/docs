@@ -1,10 +1,20 @@
 ---
-title: Excalidraw Test
-description:
-  Wie man sich für Zertifikatsprüfungen bei Microsoft, wie etwa MS900, anmeldet.
-template: splash
+title: Datenmenge eines Scans berechnen
+description: Ein interaktives Diagramm zu Auflösung, Farbtiefe und unkomprimierter Dateigröße.
 ---
 
-import ExcalidrawWrapper from "/src/components/react/ExcalidrawWrapper.tsx";
+import Diagram from "/src/components/Diagram.astro";
 
-<ExcalidrawWrapper client:only="react" />
+Ein Scanner liest eine Fläche von **20 × 12 Zoll** mit **400 dpi** ein. Bei **16 Bit pro Pixel** kannst du den unkomprimierten Speicherbedarf aus Fläche, Auflösung und Farbtiefe herleiten.
+
+<Diagram
+  diagram="image-size"
+  title="Datenmenge eines Scans"
+  description="Bei 20 × 12 Zoll, 400 dpi und 16 Bit pro Pixel ergibt sich eine unkomprimierte Datenmenge von rund 73,24 MiB."
+/>
+
+1. **Auflösung:** 20 × 400 = 8.000 Pixel in der Breite; 12 × 400 = 4.800 in der Höhe.
+2. **Pixelzahl:** 8.000 × 4.800 = 38.400.000 Pixel.
+3. **Speicher:** 38.400.000 × 16 Bit ÷ 8 = 76.800.000 Byte. Geteilt durch 1.048.576 ergibt das etwa 73,24 MiB.
+
+Was ändert sich an der Datenmenge, wenn du die Auflösung in beiden Richtungen von 400 auf 200 dpi reduzierst? Lade die Excalidraw-Datei herunter, wenn du das Diagramm selbst ergänzen möchtest.

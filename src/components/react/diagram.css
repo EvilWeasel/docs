@@ -1,0 +1,86 @@
+.lesson-diagram {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 1rem;
+  background: var(--sl-color-bg-sidebar);
+  overflow: clip;
+}
+.lesson-diagram__caption {
+  display: grid;
+  gap: .3rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+.lesson-diagram__label {
+  color: var(--sl-color-accent-high);
+  font-size: .72rem;
+  font-weight: 650;
+  letter-spacing: .095em;
+}
+.lesson-diagram__caption strong {
+  color: var(--sl-color-white);
+  font-size: clamp(1.05rem, 2.8vw, 1.4rem);
+  animation: none;
+  text-shadow: none;
+}
+.sl-markdown-content .lesson-diagram__caption p,
+.sl-markdown-content .lesson-diagram__message p {
+  margin: 0;
+  color: var(--sl-color-gray-2);
+  font-size: .9rem;
+}
+.lesson-diagram__surface {
+  position: relative;
+  min-width: 0;
+  scroll-margin-block: 4rem;
+}
+.lesson-diagram__surface:focus-visible { outline: 2px solid var(--sl-color-accent-high); outline-offset: -2px; }
+.lesson-diagram__surface picture,
+.lesson-diagram__surface picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+.lesson-diagram__editor {
+  height: clamp(19rem, 50dvh, 31rem);
+  width: 100%;
+  isolation: isolate;
+}
+/* Starlight sets flow margins on content. Excalidraw manages its own layout. */
+.sl-markdown-content .lesson-diagram :is(.excalidraw, .excalidraw *) {
+  margin-block: revert-layer;
+}
+.lesson-diagram__toolbar,
+.lesson-diagram__message {
+  display: flex;
+  flex-wrap: wrap;
+  padding: .8rem 1rem;
+  gap: .65rem;
+  align-items: center;
+}
+.lesson-diagram__toolbar a,
+.lesson-diagram button:not(.excalidraw button) {
+  color: var(--sl-color-white);
+  background: var(--sl-color-bg);
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: .55rem;
+  padding: .45rem .7rem;
+  min-height: 2.65rem;
+  font: inherit;
+  font-size: .84rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lesson-diagram .lesson-diagram__primary {
+  background: var(--sl-color-accent-low);
+  border-color: var(--sl-color-accent);
+}
+.lesson-diagram__toolbar a:focus-visible,
+.lesson-diagram button:focus-visible:not(.excalidraw button) {
+  outline: 2px solid var(--sl-color-accent-high);
+  outline-offset: 3px;
+}
+.lesson-diagram__toolbar a:hover,
+.lesson-diagram button:hover:not(.excalidraw button) { border-color: var(--sl-color-accent-high); }
+
+.lesson-diagram__zoom { display: inline-flex; gap: .3rem; align-items: center; }
+.lesson-diagram__zoom button { min-width: 2.45rem; }

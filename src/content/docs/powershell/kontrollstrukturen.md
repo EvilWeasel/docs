@@ -62,7 +62,7 @@ switch ($dayOfWeek) {
 
 ## Schleifen - For, ForEach, While, Do-While
 
-Schleifen ermöglichen die Wiederholung von Anweisungen, was nützlich ist, wenn wir über eine Reihe von Objekten iterieren oder eine Aufgabe mehrmals ausführen möchten. Mehr Informationen dazu [iteration](/docs/powershell/iteration/).
+Schleifen ermöglichen die Wiederholung von Anweisungen, was nützlich ist, wenn wir über eine Reihe von Objekten iterieren oder eine Aufgabe mehrmals ausführen möchten. Mehr Informationen dazu [iteration](../iteration/).
 
 ### For-Schleife
 

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 370" role="img">
+<title>Datenmenge eines Scans</title><desc>Vom Scanformat über die Pixelzahl zur unkomprimierten Datenmenge: bei 20 mal 12 Zoll, 400 dpi und 16 Bit pro Pixel etwa 73,24 MiB.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#cbd5e1"/></pattern></defs>
+<path fill="#f8fafc" d="M0 0h360v370H0z"/><path fill="url(#dots)" opacity=".8" d="M0 0h360v370H0z"/>
+<g font-family="system-ui, sans-serif" fill="#25354e">
+<text x="28" y="55" font-size="19" font-weight="700">Datenmenge eines Scans</text>
+<g><rect x="88" y="58" width="184" height="80" rx="15" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="180" y="96" text-anchor="middle" font-size="23" font-weight="650">Scanfläche</text><text x="180" y="124" text-anchor="middle" font-size="17">20 × 12 Zoll</text></g>
+<g><rect x="88" y="163" width="184" height="80" rx="15" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="180" y="201" text-anchor="middle" font-size="23" font-weight="650">Pixel</text><text x="180" y="229" text-anchor="middle" font-size="17">8.000 × 4.800</text></g>
+<g><rect x="88" y="268" width="184" height="80" rx="15" fill="#dcfce7" stroke="#087347" stroke-width="1.5"/><text x="180" y="306" text-anchor="middle" font-size="23" font-weight="650">Speicher</text><text x="180" y="334" text-anchor="middle" font-size="17">≈ 73,24 MiB</text></g>
+<path d="M180 139L180 158" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M180 244L180 263" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="230" y="154" text-anchor="middle" font-size="13">400 dpi</text>
+<text x="236" y="259" text-anchor="middle" font-size="13">16 bit / px</text>
+</g></svg>

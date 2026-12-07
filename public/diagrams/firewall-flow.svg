@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 394" role="img">
+<title>Wie eine Firewall entscheidet</title><desc>Eine Anfrage durchläuft die Firewall. Eine erlaubte Verbindung erreicht den Dienst, eine nicht erlaubte wird blockiert.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#cbd5e1"/></pattern></defs>
+<path fill="#f8fafc" d="M0 0h780v394H0z"/><path fill="url(#dots)" opacity=".8" d="M0 0h780v394H0z"/>
+<g font-family="system-ui, sans-serif" fill="#25354e">
+<text x="28" y="55" font-size="29" font-weight="700">Wie eine Firewall entscheidet</text>
+<g><rect x="28" y="148" width="183" height="92" rx="15" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="119.5" y="186" text-anchor="middle" font-size="23" font-weight="650">Anfrage</text><text x="119.5" y="214" text-anchor="middle" font-size="17">z. B. TCP :443</text></g>
+<g><rect x="294" y="148" width="192" height="92" rx="15" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="390" y="186" text-anchor="middle" font-size="23" font-weight="650">Firewall</text><text x="390" y="214" text-anchor="middle" font-size="17">Regeln prüfen</text></g>
+<g><rect x="568" y="62" width="184" height="92" rx="15" fill="#dcfce7" stroke="#087347" stroke-width="1.5"/><text x="660" y="100" text-anchor="middle" font-size="23" font-weight="650">Dienst</text><text x="660" y="128" text-anchor="middle" font-size="17">Erlaubt</text></g>
+<g><rect x="568" y="237" width="184" height="92" rx="15" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="660" y="275" text-anchor="middle" font-size="23" font-weight="650">Blockiert</text><text x="660" y="303" text-anchor="middle" font-size="17">Standardregel</text></g>
+<path d="M212 194L284 194" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M487 174L558 114" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M487 215L558 282" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+</g></svg>

@@ -27,3 +27,7 @@ pnpm-debug.log*
 .devCerts/
 .prodCerts/
 certs/
+
+# Local Excalidraw fonts generated from the locked dependency.
+/public/diagram-assets/
+/dist-preview/

@@ -5,6 +5,18 @@ sidebar:
   order: 6
 ---
 
+import Diagram from "/src/components/Diagram.astro";
+
+## Wie eine Firewall entscheidet
+
+Eine Firewall prüft eine Verbindung anhand ihrer Regeln. So kannst du zum Beispiel HTTPS für einen Webserver erlauben und anderen eingehenden Verkehr standardmäßig blockieren.
+
+<Diagram
+  diagram="firewall-flow"
+  title="Wie eine Firewall entscheidet"
+  description="Die Firewall prüft eingehende Anfragen. Erlaubte Verbindungen erreichen den Dienst; die übrigen werden in diesem Beispiel blockiert."
+/>
+
 ## UFW
 
 UFW (Uncomplicated Firewall) ist eine Front-End-Benutzerschnittstelle für die iptables-Netzwerk-Firewall, die in vielen Linux-Distributionen verwendet wird. Es ermöglicht Benutzern, Firewall-Regeln einfach zu konfigurieren und zu verwalten, um den Datenverkehr zu kontrollieren und das System vor unerwünschten Netzwerkangriffen zu schützen.

@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-In PowerShell werden Variablen verwendet, um Daten zu speichern. Diese Daten haben immer einen **Datentyp (wie String, Integer, Datum, …)**. Weitere Informationen zu Datentypen findest du [hier](/docs/powershell/datentypen/).
+In PowerShell werden Variablen verwendet, um Daten zu speichern. Diese Daten haben immer einen **Datentyp (wie String, Integer, Datum, …)**. Weitere Informationen zu Datentypen findest du [hier](../datentypen/).
 
 Zur Vereinfachung kann man sich Variablen auch als **Container für Werte** sehen. Ich habe einen Wert (z.B. `“Hello World”`), dem ich ein Label (z.B. `$Greeting`) gebe, damit ich den Wert an mehreren Stellen einsetzen kann, ohne diesen erneut tippen zu müssen.
 

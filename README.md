@@ -29,3 +29,11 @@ docker compose up -d --build
 ```
 
 Der Container baut die eingecheckte Version und serviert sie unter <http://localhost:8080/docs/>. Für Updates das Repository aktualisieren und das Image erneut bauen. Für öffentliche HTTPS-Bereitstellung einen Reverse Proxy mit eigenen Zertifikaten vor den Container setzen.
+
+## Interaktive Lerndiagramme
+
+Die Layouts in `scripts/diagrams.mjs` sind die gemeinsame Quelle für SVG-Vorschau
+und bearbeitbare Excalidraw-Datei. Bei Änderungen `pnpm diagrams:generate`
+ausführen und beide erzeugten Dateien mit einchecken. In MDX lädt
+`src/components/Diagram.astro` erst eine statische Vorschau; der vollständige
+Excalidraw-Viewer startet nur auf Klick.
