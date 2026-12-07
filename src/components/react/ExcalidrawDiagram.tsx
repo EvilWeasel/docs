@@ -12,6 +12,7 @@ type Props = { title: string; description: string; preview: string; compactPrevi
 
 export default function ExcalidrawDiagram({ title, description, preview, compactPreview, source, assetPath, dimensions }: Props) {
   const [open, setOpen] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [loaded, setLoaded] = useState<Loaded>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -20,6 +21,9 @@ export default function ExcalidrawDiagram({ title, description, preview, compact
   const toggleRef = useRef<HTMLButtonElement>(null);
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
   const fitted = useRef(false);
+
+  // The static preview is ready before the visible island has handlers.
+  useEffect(() => setHydrated(true), []);
 
   useEffect(() => {
     if (!open || loaded) return;
@@ -136,7 +140,7 @@ export default function ExcalidrawDiagram({ title, description, preview, compact
         )}
       </section>
       <div className="lesson-diagram__toolbar">
-        <button ref={toggleRef} type="button" className="lesson-diagram__primary" onClick={toggle} aria-expanded={open}>
+        <button ref={toggleRef} type="button" className="lesson-diagram__primary" onClick={toggle} aria-expanded={open} disabled={!hydrated}>
           {open ? "Vorschau zeigen" : "Interaktiv ansehen"}
         </button>
         {ready && (
