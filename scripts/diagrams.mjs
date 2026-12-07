@@ -53,7 +53,7 @@ function scene(diagram) {
   return {
     type: "excalidraw", version: 2, source: "https://evilweasel.github.io/docs/",
     elements: [
-      label(heading.x,heading.y,700,diagram.name,30),
+      label(heading.x,heading.y,(diagram.size?.width ?? size.width)-56,diagram.name,diagram.headingSize ?? 30),
       ...diagram.nodes.flatMap(([x,y,w,h,title,sub,color]) => [
         shape("rectangle",x,y,w,h,{backgroundColor:palette[color][0],strokeColor:palette[color][1],roundness:{type:3}}),
         label(x+8,y+18,w-16,title,23,true),label(x+8,y+52,w-16,sub,17,true),
@@ -99,8 +99,8 @@ ${(d.annotations??[]).map(([x,y,value])=>`<text x="${x}" y="${y}" text-anchor="m
 
 await mkdir(dest, {recursive:true});
 for (const d of diagrams) {
-  for (const [extension, content] of [["excalidraw", JSON.stringify(scene(d), null, 2)+"\n"], ["svg", svg(d)], ["compact.svg", svg(compact(d))]]) {
-    const file = new URL(`${d.id}${extension === "compact.svg" ? "-" : "."}${extension}`, dest);
+  for (const [extension, content] of [["excalidraw", JSON.stringify(scene(d), null, 2)+"\n"], ["svg", svg(d)], ["compact.svg", svg(compact(d))], ["compact.excalidraw", JSON.stringify(scene(compact(d)), null, 2)+"\n"]]) {
+    const file = new URL(`${d.id}${extension.startsWith("compact.") ? "-" : "."}${extension}`, dest);
     if (process.argv.includes("--check")) {
       if (await readFile(file, "utf8") !== content) throw new Error(`Outdated diagram: ${file.pathname}`);
     } else await writeFile(file, content);

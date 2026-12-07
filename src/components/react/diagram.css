@@ -82,5 +82,8 @@
 .lesson-diagram__toolbar a:hover,
 .lesson-diagram button:hover:not(.excalidraw button) { border-color: var(--sl-color-accent-high); }
 
+.sl-markdown-content .lesson-diagram > *,
+.sl-markdown-content .lesson-diagram__toolbar > *,
+.sl-markdown-content .lesson-diagram__zoom > * { margin-block: 0; }
 .lesson-diagram__zoom { display: inline-flex; gap: .3rem; align-items: center; }
 .lesson-diagram__zoom button { min-width: 2.45rem; }

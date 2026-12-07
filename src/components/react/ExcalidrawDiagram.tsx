@@ -24,12 +24,15 @@ export default function ExcalidrawDiagram({ title, description, preview, compact
   useEffect(() => {
     if (!open || loaded) return;
     const abort = new AbortController();
+    const sceneUrl = window.matchMedia("(max-width: 39em)").matches
+      ? source.replace(/\.excalidraw$/, "-compact.excalidraw")
+      : source;
     const browser = window as Window & { EXCALIDRAW_ASSET_PATH?: string };
     browser.EXCALIDRAW_ASSET_PATH = new URL(assetPath, window.location.origin).href;
     Promise.all([
       import("@excalidraw/excalidraw"),
       import("@excalidraw/excalidraw/index.css"),
-      fetch(source, { signal: abort.signal }).then(async (response) => {
+      fetch(sceneUrl, { signal: abort.signal }).then(async (response) => {
         if (!response.ok) throw new Error("Scene unavailable");
         const scene: ExcalidrawInitialDataState & { type?: string } = await response.json();
         if (scene.type !== "excalidraw" || !scene.elements?.length) throw new Error("Invalid scene");
@@ -47,7 +50,13 @@ export default function ExcalidrawDiagram({ title, description, preview, compact
   }, [open, loaded, attempt, source, assetPath]);
 
   function fit() {
-    apiRef.current?.scrollToContent(undefined, { fitToViewport: true, viewportZoomFactor: 0.9, maxZoom: 1 });
+    const api = apiRef.current;
+    api?.scrollToContent(undefined, {
+      fitToViewport: true,
+      viewportZoomFactor: 0.9,
+      maxZoom: 1,
+      canvasOffsets: viewRef.current?.querySelector(".excalidraw--mobile") ? { bottom: 72 } : {},
+    });
   }
   function zoomBy(factor: number) {
     const api = apiRef.current;
