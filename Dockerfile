@@ -1,34 +1,12 @@
-FROM node:lts
-
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
+RUN npm install --global pnpm@11.25.0
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build
 
-# Copy SSL certificates (should be replaced with your own using a volume-binding)
-COPY ./.devCerts/localhost-key.pem /certs/cert-key.pem
-COPY ./.devCerts/localhost.pem /certs/cert.pem
-
-# Install necessary packages using apt
-RUN apt-get update && apt-get install -y \
-  git \
-  nginx \
-  openssl \
-  && apt-get clean \
-  && rm -rf /var/lib/apt/lists/*
-
-# Copy nginx configuration
-COPY ./nginx/nginx.conf /etc/nginx/nginx.conf
-
-# Clean up the default nginx site
-RUN rm -rf /usr/share/nginx/html
-
-# Create a symlink from /app/dist (astro build output) to /usr/share/nginx/html (publish-folder)
-RUN ln -s /app/dist /usr/share/nginx/html
-
-# Copy Watchdog script
-COPY ./watchdog.sh /usr/local/bin/watchdog.sh
-RUN chmod +x /usr/local/bin/watchdog.sh
-
-# Expose port 443
-EXPOSE 443
-
-# Start the watchdog script and nginx
-CMD ["sh", "-c", "/usr/local/bin/watchdog.sh & nginx -g 'daemon off;'"]
+FROM nginx:stable-alpine
+COPY nginx/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/dist/ /usr/share/nginx/html/docs/
+EXPOSE 80

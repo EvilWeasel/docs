@@ -45,7 +45,7 @@ Rename-Item .\example.txt .\new-example.txt
 
 ### Suchen
 
-PowerShell bietet das Cmdlet `Get-ChildItem` auch zum Suchen von Dateien und Ordnern anhand von Suchmustern. Siehe [PowerShell - RegEx und Pattern-Matching](PowerShell%20-%20RegEx%20und%20Pattern-Matching%20a5a189ca7ebb4ec695514d2ee919223f.md) 
+PowerShell bietet das Cmdlet `Get-ChildItem` auch zum Suchen von Dateien und Ordnern anhand von Suchmustern. Siehe [PowerShell - RegEx und Pattern-Matching](/docs/powershell/pattern-matching/)
 
 ```powershell
 Get-ChildItem $HOME -Recurse -Filter "example*"

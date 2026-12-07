@@ -5,30 +5,32 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro check && astro build",
+    "build": "pnpm check && astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "slides": "cp -r ./src/content/docs/slides ./public"
+    "slides": "cp -r ./src/content/docs/slides ./public",
+    "check": "astro check"
   },
   "dependencies": {
-    "@astrojs/check": "^0.9.4",
-    "@astrojs/react": "^4.1.0",
-    "@astrojs/starlight": "^0.29.3",
-    "@excalidraw/excalidraw": "^0.17.6",
-    "@expressive-code/plugin-line-numbers": "^0.33.5",
-    "astro": "^5.0.5",
-    "netlify-plugin-discord": "^0.0.2",
-    "react": "^18.0.0",
-    "react-dom": "^18.0.0",
-    "sharp": "^0.32.5",
-    "typescript": "^5.3.3"
-  },
-  "pnpm": {
-    "overrides": {
-      "@astrojs/mdx": "^4.0.0"
-    }
+    "@astrojs/markdown-remark": "^7.3.0",
+    "@astrojs/react": "^7.1.9",
+    "@astrojs/starlight": "^0.43.2",
+    "@excalidraw/excalidraw": "^0.18.1",
+    "@expressive-code/plugin-line-numbers": "^0.44.4",
+    "astro": "^7.4.14",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@types/react": "^19.0.1"
+    "@astrojs/check": "^0.9.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^6.0.0"
+  },
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25"
   }
 }

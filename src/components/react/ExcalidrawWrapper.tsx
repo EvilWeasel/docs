@@ -1,32 +1,33 @@
-import type { ExcalidrawProps } from "@excalidraw/excalidraw/types/types";
-import React, { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState } from "react";
+import "@excalidraw/excalidraw/index.css";
 
-function ExcalidrawWrapper() {
-  const [ExcalidrawComp, setExcalidrawComp] =
-    useState<ComponentType<ExcalidrawProps> | null>(null);
+type DrawingEditor = typeof import("@excalidraw/excalidraw").Excalidraw;
+
+export default function ExcalidrawWrapper() {
+  const [Editor, setEditor] = useState<DrawingEditor>();
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    // Dynamic import only on the client
-    import("@excalidraw/excalidraw").then((mod) => {
-      setExcalidrawComp(() => mod.Excalidraw as ComponentType<ExcalidrawProps>);
-    });
+    let cancelled = false;
+    import("@excalidraw/excalidraw").then(
+      ({ Excalidraw }) => {
+        if (!cancelled) setEditor(() => Excalidraw);
+      },
+      () => {
+        if (!cancelled) setFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  if (!ExcalidrawComp) {
-    return <div>Loading...</div>;
-  }
+  if (failed) return <p role="alert">Das Zeichenbrett konnte nicht geladen werden.</p>;
+  if (!Editor) return <p role="status">Das Zeichenbrett wird geladen …</p>;
 
   return (
-    <div style={{ height: "800px" }}>
-      <ExcalidrawComp
-        initialData={{}}
-        onChange={(elements, state) => {
-          console.log("Elements changed:", elements);
-          console.log("Current state:", state);
-        }}
-      />
+    <div style={{ height: "min(800px, 85dvh)", minHeight: "24rem" }}>
+      <Editor />
     </div>
   );
 }
-
-export default ExcalidrawWrapper;

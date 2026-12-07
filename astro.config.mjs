@@ -7,21 +7,13 @@ import react from "@astrojs/react";
 export default defineConfig({
   site: "https://evilweasel.github.io",
   base: "/docs",
-  devToolbar: {
-    enabled: true,
-  },
-  vite: {
-    define: {
-      "process.env": {},
-    },
-  },
   integrations: [
     react(),
     starlight({
-      title: "Unterrichtsmarterial",
+      title: "Unterrichtsmaterial",
       description:
         "Guides, Ressourcen und Referenzen rund um Anwendungsentwicklung, Systemintegration und andere IT-Themen.",
-      defaultLocale: "de",
+      locales: { root: { label: "Deutsch", lang: "de" } },
       favicon: "/favicon.svg",
       editLink: {
         baseUrl: "https://github.com/evilweasel/docs/edit/main",
@@ -57,48 +49,48 @@ export default defineConfig({
         // Ignore individual files by prefixing them with an underscore.
         {
           label: "Zertifikate",
-          autogenerate: { directory: "zertifikate" },
+          items: [{ autogenerate: { directory: "zertifikate" } }],
           badge: "New",
         },
         {
           label: "UML",
-          autogenerate: { directory: "uml" },
+          items: [{ autogenerate: { directory: "uml" } }],
           collapsed: true,
         },
         {
           label: "Git",
-          autogenerate: { directory: "git" },
+          items: [{ autogenerate: { directory: "git" } }],
           collapsed: true,
         },
         {
           label: "Dev-Setup",
-          autogenerate: { directory: "devsetup" },
+          items: [{ autogenerate: { directory: "devsetup" } }],
         },
         {
           label: "Linux",
-          autogenerate: { directory: "linux" },
+          items: [{ autogenerate: { directory: "linux" } }],
           badge: "New",
           collapsed: true,
         },
         {
           label: "Powershell",
-          autogenerate: { directory: "powershell" },
+          items: [{ autogenerate: { directory: "powershell" } }],
           badge: "New",
           collapsed: true,
         },
         {
           label: "Astro",
-          autogenerate: { directory: "astro" },
+          items: [{ autogenerate: { directory: "astro" } }],
           collapsed: true,
         },
         {
           label: "C#",
-          autogenerate: { directory: "csharp" },
+          items: [{ autogenerate: { directory: "csharp" } }],
           collapsed: true,
         },
         {
           label: "Webentwicklung",
-          autogenerate: { directory: "webentwicklung" },
+          items: [{ autogenerate: { directory: "webentwicklung" } }],
         },
       ],
       expressiveCode: {

@@ -1,4 +1,10 @@
-.DS_Store
+.git
+.astro
 node_modules
 dist
-rootCA.pem
+.DS_Store
+.env
+.env.*
+.devCerts
+.prodCerts
+certs

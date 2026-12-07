@@ -22,10 +22,8 @@ pnpm-debug.log*
 # macOS-specific files
 .DS_Store
 
-# allow .devCerts but disallow .prodCerts
+# Private keys and local TLS configuration
 **/*.pem
-.prodCerts/*
-!.devCerts/localhost-key.pem
-!.devCerts/localhost.pem
-!.devCerts/rootCA.pem
-!.prodCerts/.gitkeep
+.devCerts/
+.prodCerts/
+certs/
