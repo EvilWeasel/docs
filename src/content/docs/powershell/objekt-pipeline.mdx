@@ -1,0 +1,112 @@
+---
+title: "Praxislabor: Die Objekt-Pipeline"
+description: "Eine IT-Geräteliste importieren, prüfen und als brauchbaren Bericht exportieren."
+sidebar:
+  order: 6
+---
+
+import Quiz from '/src/components/Quiz.astro'
+
+Du bekommst eine Geräteliste aus dem Ticketsystem. Deine Kollegin braucht daraus eine Liste der Windows-Rechner mit zu wenig freiem Platz. Du könntest die CSV in Excel öffnen und per Hand filtern. Beim nächsten Export müsstest du allerdings wieder von vorne anfangen. Genau da fängt PowerShell an, Spaß zu machen.
+
+Das Labor läuft unter **PowerShell 7 auf Windows, Linux und macOS**. Du brauchst weder Adminrechte noch Zugriff auf echte Geräte.
+
+## 1. Die Testdaten anlegen
+
+Kopiere den Block in deine PowerShell. Er legt einen frischen Übungsordner im temporären Verzeichnis an. Lass dieselbe Session geöffnet: Die weiteren Blöcke verwenden `$lab`.
+
+```powershell
+$lab = (New-Item -ItemType Directory -Path (
+    Join-Path ([IO.Path]::GetTempPath()) "ps-inventory-$([guid]::NewGuid())"
+)).FullName
+
+@'
+Name,OS,FreeGiB
+montage-01,Windows,8
+buero-02,Windows,100
+lager-03,Linux,3
+buero-04,Windows,12
+montage-05,Windows,10
+'@ | Set-Content -LiteralPath (Join-Path $lab 'devices.csv') -Encoding utf8
+```
+
+## 2. Die Tabelle ist nur die Anzeige
+
+```powershell
+$raw = Import-Csv -LiteralPath (Join-Path $lab 'devices.csv')
+$raw | Get-Member
+$raw[0].Name
+$raw[0].FreeGiB.GetType().Name
+```
+
+Du bekommst den Namen `montage-01` und für freien Speicher den Typ `String`. Die erste Zeile in der CSV wird zu Property-Namen; die Spaltenwerte sind beim Import zunächst **Text**. Die tabellarische Ansicht ändert daran nichts.
+
+```powershell
+$raw |
+    Sort-Object -Property FreeGiB |
+    Select-Object -ExpandProperty FreeGiB
+```
+
+Ausgabe: `10, 100, 12, 3, 8` auf einzelnen Zeilen. Das ist alphabetisch sortiert. Bevor du mit den Zahlen rechnest, gib den Daten den richtigen Typ.
+
+## 3. Typisieren, filtern, sortieren
+
+```powershell
+$devices = $raw | ForEach-Object {
+    [PSCustomObject]@{
+        Name    = $_.Name
+        OS      = $_.OS
+        FreeGiB = [int]$_.FreeGiB
+    }
+}
+
+$report = $devices |
+    Where-Object { $_.OS -eq 'Windows' -and $_.FreeGiB -lt 15 } |
+    Sort-Object -Property FreeGiB |
+    Select-Object Name, FreeGiB
+
+$report | Format-Table
+```
+
+```text
+Name       FreeGiB
+----       -------
+montage-01       8
+montage-05      10
+buero-04        12
+```
+
+Lies die Pipeline von links nach rechts: **alle Geräte → passende Geräte → Reihenfolge → Berichtsspalten**. In `Where-Object` steht `$_` für das gerade geprüfte Objekt. `Select-Object` behält hier nur Name und freien Speicher. `Format-Table` kommt erst am Schluss, wenn die Daten für Menschen dargestellt werden.
+
+<Quiz question="Warum taucht lager-03 trotz nur 3 GiB nicht im Bericht auf?" options={[{ text: "Weil beide Bedingungen erfüllt sein müssen.", feedback: "Genau: lager-03 hat wenig Speicher, aber als OS steht dort Linux.", correct: true }, { text: "Weil Sort-Object nur die größten Werte ausgibt.", feedback: "Sortieren ändert nur die Reihenfolge. Zum Filtern nutzen wir Where-Object." }, { text: "Weil 3 im CSV-Import keine gültige Zahl ist.", feedback: "3 ist als Integer gültig. So wie die anderen Werte wird es vor dem Filtern konvertiert." }]} />
+
+## 4. Den Bericht tatsächlich weitergeben
+
+```powershell
+$reportFile = Join-Path $lab 'low-disk.csv'
+$report | Export-Csv -LiteralPath $reportFile -NoTypeInformation -Encoding utf8
+Import-Csv -LiteralPath $reportFile | Select-Object -ExpandProperty Name
+```
+
+Die drei Namen erscheinen erneut. Hättest du `Format-Table` **vor** `Export-Csv` gesetzt, wären stattdessen PowerShell-Formatierungsobjekte exportiert worden. Deshalb behält `$report` die Daten, und jede Ausgabe bekommt ihren eigenen letzten Schritt.
+
+## Dein Auftrag
+
+1. Senke die Grenze von 15 auf 10 GiB. Welches Gerät bleibt bei `-lt 10`? Welches kommt bei `-le 10` hinzu?
+2. Die CSV einer Kollegin enthält in der Spalte `FreeGiB` einmal `n/a`. Lass diese Zeile bewusst von der Umwandlung scheitern, und sieh dir die Fehlermeldung an. Überlege dann: Wie könntest du eine **separate Liste ungültiger Zeilen** führen, statt sie stillschweigend wie 0 GiB zu behandeln?
+3. Öffne [Parsing: CSV und JSON](../parsing/), wenn die nächste Datei statt eines Kommas Semikolons verwendet. Unter [Skripte schreiben](../scripts/) machst du aus dem Bericht ein parametrisierbares Werkzeug.
+
+<details>
+<summary>Erwartung und Tipp</summary>
+
+Bei **kleiner als 10** bleibt nur `montage-01`. Bei **kleiner oder gleich 10** kommt `montage-05` dazu.
+
+Für `n/a` ist `[int]::TryParse($row.FreeGiB, [ref]$number)` nützlich. Der Rückgabewert sagt dir, ob du das Gerät prüfen kannst. Initialisiere `$number = 0` pro Zeile und nutze den Wert nur bei Erfolg.
+
+</details>
+
+## Zum Nachschlagen
+
+- [Microsoft Learn: about_Pipelines](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_pipelines)
+- [Microsoft Learn: Import-Csv](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/import-csv)
+- [Microsoft Learn: Export-Csv](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/export-csv)

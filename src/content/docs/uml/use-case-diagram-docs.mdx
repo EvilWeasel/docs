@@ -1,9 +1,33 @@
 ---
 title: Anwendungsfalldiagramm
 template: doc
-description: Eine Übersicht über den Syntax und Nutzen von Anwendungsfalldiagrammen.
+description: Eine Übersicht über den Notation und Nutzen von Anwendungsfalldiagrammen.
 sidebar:
   order: 2
 ---
 
-todo
+import Quiz from '/src/components/Quiz.astro'
+
+## Wer möchte hier eigentlich was erreichen?
+
+Die Teilnehmerin will **ein Gerät reservieren**. Für sie ist es egal, welche Tabelle die App dafür schreibt. Die Kursleitung hat andere Ziele: **ein Gerät ausgeben** und **eine Rückgabe erfassen**. Das Anwendungsfalldiagramm zeigt diese Rollen und Ziele, nicht die Reihenfolge der Klicks.
+
+![Systemgrenze Ausleihportal: Lernende reservieren Geräte; die Kursleitung gibt Geräte aus und erfasst Rückgaben.](../assets/uml-loan/use-case.svg)
+
+- Die **Akteure** stehen außerhalb der Systemgrenze. Ein Akteur ist eine Rolle, keine bestimmte Person. Ein externes System kann ebenfalls Akteur sein, wenn es mit dem betrachteten System interagiert.
+- Die **Anwendungsfälle** stehen als Ellipsen im Systemkasten. Benenn sie mit einem Verb und einem fachlichen Ziel.
+- Die **Linie** verbindet die Rolle mit einem beteiligten Anwendungsfall. Sie bedeutet weder „danach“ noch „ruft diese Methode auf“.
+
+> „Verfügbarkeit prüfen“ kannst du zunächst im Text von „Gerät reservieren“ erklären. Zeichne einen eigenen eingeschlossenen Anwendungsfall mit `«include»`, wenn das Verhalten eigenständig sinnvoll ist und der Basisfall es immer einbindet. `«extend»` beschreibt eine Erweiterung unter bestimmten Bedingungen; der erweiterte Basisfall bleibt für sich sinnvoll.
+
+### Vom Bild zum prüfbaren Fall
+
+**Gerät reservieren:** Mina wählt L-17. Ist das Gerät verfügbar, speichert das Portal eine Reservierung und zeigt deren Nummer. Falls L-17 inzwischen belegt ist, zeigt das Portal eine verständliche Meldung und legt **keine** Reservierung an. Genau daraus kannst du einen Erfolgs- und einen Fehlertest ableiten.
+
+<Quiz question="Wo steht die Kursleitung, wenn das betrachtete System nur das Ausleihportal ist?" options={[
+  { text: 'Außerhalb; sie interagiert als Rolle mit dem Portal.', feedback: 'Auch Mitarbeitende sind außerhalb der Grenze einer Software, die sie bedienen.', correct: true },
+  { text: 'Innerhalb; sie gehört organisatorisch zur Schule.', feedback: 'Die Grenze meint hier die Software, nicht die Organisation.' },
+  { text: 'In einer Ellipse; sie erledigt mehrere Aufgaben.', feedback: 'Ellipsen sind fachliche Ziele wie Gerät ausgeben, keine Rollen.' }
+]} />
+
+[Übung: Systemgrenze ändern](../use-case-diagram-svg/) · [Weiter: den Ablauf modellieren](../activity-diagram-docs/)

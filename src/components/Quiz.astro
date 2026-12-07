@@ -1,0 +1,160 @@
+---
+type Option = { text: string; feedback: string; correct?: boolean };
+interface Props {
+  question: string;
+  options: Option[];
+}
+const { question, options } = Astro.props;
+const correct = options.filter((option) => option.correct === true);
+if (options.length < 2 || correct.length !== 1) {
+  throw new Error("Quiz expects two or more options and exactly one correct answer.");
+}
+const answer = correct[0]!;
+---
+<docs-quiz class="docs-quiz not-content">
+  <form hidden>
+    <fieldset>
+      <legend><span>SELBSTCHECK</span>{question}</legend>
+      <div class="docs-quiz__answers">
+        {options.map((option, index) => (
+          <label>
+            <input type="radio" name="answer" value={index} required />
+            <span>{option.text}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+    <div class="docs-quiz__actions">
+      <button type="submit">Antwort prüfen</button>
+      <button type="reset" hidden>Neu versuchen</button>
+    </div>
+    <p class="docs-quiz__response" role="status" aria-live="polite" aria-atomic="true"></p>
+    {options.map((option) => (
+      <template data-correct={option.correct === true ? "true" : "false"}>{option.feedback}</template>
+    ))}
+  </form>
+  <details class="docs-quiz__fallback">
+    <summary><span>SELBSTCHECK</span>{question}</summary>
+    <ul>{options.map((option) => <li>{option.text}</li>)}</ul>
+    <p><strong>Lösung: {answer.text}</strong> {answer.feedback}</p>
+  </details>
+</docs-quiz>
+<script>
+  class DocsQuiz extends HTMLElement {
+    #listeners?: AbortController;
+
+    connectedCallback() {
+      const form = this.querySelector("form");
+      const fallback = this.querySelector("details");
+      const response = this.querySelector<HTMLElement>('[role="status"]');
+      const retry = this.querySelector<HTMLButtonElement>('[type="reset"]');
+      if (!form || !fallback || !response || !retry) return;
+      this.#listeners?.abort();
+      this.#listeners = new AbortController();
+      const { signal } = this.#listeners;
+      const feedback = [...form.querySelectorAll("template")];
+
+      form.hidden = false;
+      fallback.hidden = true;
+
+      const clear = () => {
+        response.textContent = "";
+        delete response.dataset.outcome;
+        retry.hidden = true;
+      };
+      form.addEventListener("change", clear, { signal });
+      form.addEventListener("reset", () => {
+        clear();
+        form.querySelector<HTMLInputElement>("input")?.focus();
+      }, { signal });
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const value = new FormData(form).get("answer");
+        if (typeof value !== "string") return;
+        const message = feedback[Number(value)];
+        if (!message) return;
+        const correct = message.dataset.correct === "true";
+        response.dataset.outcome = correct ? "correct" : "incorrect";
+        response.textContent = `${correct ? "Richtig." : "Noch nicht."} ${message.content.textContent?.trim() ?? ""}`;
+        retry.hidden = false;
+      }, { signal });
+    }
+
+    disconnectedCallback() {
+      this.#listeners?.abort();
+    }
+  }
+
+  if (!customElements.get("docs-quiz")) customElements.define("docs-quiz", DocsQuiz);
+</script>
+<style>
+.docs-quiz {
+  display: block;
+  margin-block: 1.55rem;
+  padding: clamp(.95rem, 3.2vw, 1.52rem);
+  border: 1px solid var(--docs-outline);
+  background: var(--docs-panel);
+  border-radius: .72rem;
+}
+.docs-quiz fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.docs-quiz legend, .docs-quiz summary {
+  font-size: 1.08rem;
+  line-height: 1.35;
+  color: var(--sl-color-white);
+  font-weight: 650;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.docs-quiz :is(legend, summary) span {
+  display: block;
+  color: var(--sl-color-accent-high);
+  margin-bottom: .35rem;
+  font: 650 .71rem/1.25 var(--docs-argon);
+  letter-spacing: .105em;
+}
+.docs-quiz summary { cursor: pointer; }
+.docs-quiz__answers { margin-top: .9rem; display: grid; gap: .38rem; }
+.docs-quiz__answers label {
+  display: flex;
+  align-items: flex-start;
+  gap: .57rem;
+  background: var(--sl-color-bg);
+  padding: .56rem .72rem;
+  border: 1px solid var(--docs-outline);
+  border-radius: .43rem;
+  color: var(--sl-color-gray-1);
+  cursor: pointer;
+}
+.docs-quiz__answers label:has(input:checked) {
+  border-color: var(--sl-color-accent);
+  background: var(--sl-color-accent-low);
+}
+.docs-quiz__answers input {
+  flex: 0 0 auto;
+  accent-color: var(--sl-color-accent);
+  inline-size: 1rem;
+  block-size: 1rem;
+  margin: .29rem 0 0;
+}
+.docs-quiz__actions { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .83rem; }
+.docs-quiz__actions button {
+  background: var(--docs-primary);
+  color: var(--docs-primary-ink);
+  padding: .45rem .68rem;
+  border: 1px solid var(--docs-primary);
+  border-radius: .42rem;
+  font: 620 .875rem/1.45 var(--sl-font);
+  min-height: 2.53rem;
+  cursor: pointer;
+}
+.docs-quiz__actions [type="reset"] {
+  background: var(--sl-color-bg);
+  color: var(--sl-color-white);
+  border-color: var(--docs-outline);
+}
+.docs-quiz__response { margin: .67rem 0 0; }
+.docs-quiz__response:empty { margin: 0; }
+.docs-quiz__response:not(:empty) { border-radius: .4rem; padding: .48rem .7rem; }
+.docs-quiz__response[data-outcome="correct"] { background: var(--docs-success-bg); color: var(--sl-color-accent-high); }
+.docs-quiz__response[data-outcome="incorrect"] { background: var(--docs-warning-bg); color: var(--docs-signal); }
+</style>

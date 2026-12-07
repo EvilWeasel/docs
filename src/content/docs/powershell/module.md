@@ -1,37 +1,48 @@
 ---
-title: Module
-description: Wie man Funktionen, Variablen und Klassen in Modulen organisiert.
+title: "Funktionen als Modul teilen"
+description: "Eine eigene PowerShell-Funktion in einem Skriptmodul organisieren und gezielt exportieren."
 sidebar:
   order: 14
 ---
 
-## Module
+Dein Skript läuft, dein Kollege will dieselbe Funktion nutzen und du ertappst dich dabei, wieder Code zu kopieren? Lagere die Funktion in ein Modul aus. So teilen sich mehrere Skripte dieselbe Implementierung. Eine `.psm1`-Datei ist ein **Skriptmodul**; andere Module können auch kompilierte Befehle enthalten.
 
-In PowerShell können wir Funktionen, Variablen oder ganze Klassen in Modulen organisieren. Ein Modul ist eine Sammlung an `code`, die in einer einzigen Datei oder einer Gruppe von Dateien definiert sind. Module sind nützlich, wenn wir eine Sammlung von Funktionen haben, die wir in verschiedenen Skripten verwenden möchten. Wir können die Funktionen in einem Modul definieren und das Modul dann in unseren Skripten importieren. Ein PowerShell Modul hat immer die Dateiendung `.psm1`.
+## Entscheide, was öffentlich ist
 
-Ein Beispiel für ein PowerShell-Modul:
+Erstelle die Datei `LabInventory.psm1`. Das Modul hat zwei Funktionen. Die erste bleibt ein internes Detail; die zweite ist die Schnittstelle nach außen.
 
-```powershell
-# Datei MyModule.psm1
-
-function Add-Numbers($a, $b) {
-    return $a + $b
+```powershell title="LabInventory.psm1"
+function ConvertTo-DeviceLabel {
+    param([string]$Name)
+    $Name.Trim().ToLowerInvariant()
 }
 
-function Subtract-Numbers($a, $b) {
-    return $a - $b
+function Get-LabDevice {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Name)
+
+    [PSCustomObject]@{
+        Name = ConvertTo-DeviceLabel -Name $Name
+    }
 }
+
+Export-ModuleMember -Function Get-LabDevice
 ```
 
-In diesem Beispiel wird ein Modul `MyModule` definiert, das die Funktionen `Add-Numbers` und `Subtract-Numbers` enthält. Jede Funktion nimmt zwei Argumente (Parameter) und gibt das Ergebnis der entsprechenden mathematischen Operation zurück.
+## Einmal importieren, dann wie ein Cmdlet verwenden
 
-Um das Modul in einem Skript zu verwenden, können wir das `Import-Module`-Cmdlet verwenden:
+Wechsle ins Verzeichnis, in dem deine Datei liegt:
 
 ```powershell
-Import-Module "Pfad/Zum/Modul"
-
-Write-Output "3 + 4 = $(Add-Numbers 3 4)"
-Write-Output "7 - 2 = $(Subtract-Numbers 7 2)"
+Import-Module -Name './LabInventory.psm1'
+Get-Command -Module LabInventory
+(Get-LabDevice -Name '  MONTAGE-01  ').Name
 ```
 
-In diesem Beispiel wird das Modul `MyModule` mit dem `Import-Module`-Cmdlet importiert. Dann werden die Funktionen `Add-Numbers` und `Subtract-Numbers` aufgerufen, um die Ergebnisse der entsprechenden mathematischen Operationen auszugeben.
+`Get-Command` listet **`Get-LabDevice`**, nicht die interne Hilfsfunktion. Der letzte Aufruf gibt `montage-01` aus. Nach einer Änderung kannst du mit `Import-Module -Name './LabInventory.psm1' -Force` neu importieren.
+
+## Mini-Auftrag
+
+Erweitere `Get-LabDevice` um den optionalen Parameter `-OS`. Probiere einen Aufruf ohne Parameter und einen mit `-OS Linux`. Als Abnahme sollte der alte Aufruf weiter funktionieren und die neue Eigenschaft per `Select-Object Name, OS` sichtbar werden. Wenn das klappt, kannst du als Nächstes [Parameter sinnvoll validieren](../parametervalidierung/).
+
+[Microsoft Learn: about_Modules](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_modules)

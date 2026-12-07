@@ -2,12 +2,21 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import react from "@astrojs/react";
+import { unified } from "@astrojs/markdown-remark";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
 
 // https://astro.build/config
 export default defineConfig({
   site: "https://evilweasel.github.io",
   base: process.env.DOCS_PREVIEW === "1" ? "/portfolio-preview/docs" : "/docs",
   outDir: process.env.DOCS_PREVIEW === "1" ? "./dist-preview" : "./dist",
+  markdown: {
+    processor: unified({
+      remarkPlugins: [remarkMath],
+      rehypePlugins: [[rehypeKatex, { trust: false, output: "htmlAndMathml" }]],
+    }),
+  },
   integrations: [
     react(),
     starlight({
@@ -20,22 +29,23 @@ export default defineConfig({
       editLink: {
         baseUrl: "https://github.com/evilweasel/docs/edit/main",
       },
-      logo: {
-        dark: "./src/assets/dark--line-md--cloud-braces-loop.svg",
-        light: "./src/assets/light--line-md--cloud-braces-loop.svg",
-      },
-      customCss: ["./src/styles/global.css", "./src/fonts/font-face.css"],
+      logo: { src: "./src/assets/docs-workbench.svg" },
+      customCss: ["./src/fonts/font-face.css", "katex/dist/katex.min.css", "./src/styles/global.css"],
       components: {
         Head: "./src/components/Head.astro",
+        Hero: "./src/components/DocsHero.astro",
       },
       sidebar: [
         {
           label: "Start",
           items: [
-            // Each item here is one entry in the navigation menu.
             {
               label: "Startseite",
               link: "/",
+            },
+            {
+              label: "Lernpfade",
+              link: "/start/overview",
             },
             {
               label: "Mithelfen",
@@ -52,7 +62,6 @@ export default defineConfig({
         {
           label: "Zertifikate",
           items: [{ autogenerate: { directory: "zertifikate" } }],
-          badge: "New",
         },
         {
           label: "UML",
@@ -71,13 +80,11 @@ export default defineConfig({
         {
           label: "Linux",
           items: [{ autogenerate: { directory: "linux" } }],
-          badge: "New",
           collapsed: true,
         },
         {
-          label: "Powershell",
+          label: "PowerShell",
           items: [{ autogenerate: { directory: "powershell" } }],
-          badge: "New",
           collapsed: true,
         },
         {

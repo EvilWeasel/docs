@@ -1,5 +1,5 @@
 ---
-title: Was ist Powershell?
+title: Was ist PowerShell?
 description: Eine Einleitung in das Thema "Powershell".
 sidebar:
   order: 1
@@ -10,7 +10,9 @@ Hast du dich jemals gefragt, was PowerShell ist und wie es das Leben als Systema
 
 PowerShell ist eine Shell und Skriptsprache, die für Systemverwaltungsaufgaben konzipiert wurde. Es bietet eine Möglichkeiten, sich wiederholende Aufgaben wie die Konfiguration von Servern oder die Verwaltung von Windows-Diensten zu automatisieren. Mit PowerShell kannst du problemlos Remote-Systeme verwalten, Skripte ausführen und Systeminformationen abrufen und vieles mehr. Alles von einer einzigen Schnittstelle aus.
 
-Neben seiner Befehlszeilenschnittstelle enthält PowerShell auch eine Skriptsprache, mit der du komplexe Aufgaben automatisieren kannst.
+Für die plattformübergreifenden Beispiele nutzen wir **PowerShell 7** (Startbefehl `pwsh`). Windows PowerShell 5.1 (`powershell.exe`) kann auf demselben Rechner installiert sein. Prüfe mit `$PSVersionTable.PSVersion`, welche Umgebung du gerade vor dir hast. Cmdlets für Windows-Dienste, Registry oder Active Directory sind nicht automatisch auf Linux verfügbar.
+
+Zum direkten Einstieg: [PowerShell-Lernpfad](../todo/) oder [Praxislabor zur Objekt-Pipeline](../objekt-pipeline/).
 
 ## Was ist eine Shell
 
@@ -21,16 +23,16 @@ Es gibt verschiedene Arten von Shells, wie die unter Unix beliebten `bash` Shell
 
 import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-<LinkCard title="Installieren von PowerShell unter Linux - PowerShell" href="https://learn.microsoft.com/de-de/powershell/scripting/install/installing-powershell-on-linux?view=powershell-7.3" target="_blank" />
+<LinkCard title="Installieren von PowerShell unter Linux - PowerShell" href="https://learn.microsoft.com/de-de/powershell/scripting/install/installing-powershell-on-linux" target="_blank" />
 
 ## Vorteile von PowerShell
 
 PowerShell bietet mehrere Vorteile gegenüber traditionellen Befehlszeilenshells wie `cmd.exe`:
 
-1. **Objektorientiert:** Im Gegensatz zu anderen Shells, die hauptsächlich mit Text arbeiten, arbeitet PowerShell mit Objekten. Das bedeutet, dass du, wenn du einen Befehl in PowerShell ausführst, nicht nur plain Text-Ausgabe erhälst; Sondern strukturierte Daten, die du manipulieren und an weitere Befehle übergeben kannst.
-2. **Fast eine Programmiersprache:** PowerShell verwendet eine Skriptsprache, die auf .NET Core basiert und, im Vergleich zu Batch-Skripten in `cmd.exe`, komplexere und anspruchsvollere Skripte ermöglicht.
+1. **Objektorientiert:** Im Gegensatz zu anderen Shells, die hauptsächlich mit Text arbeiten, arbeitet PowerShell mit Objekten. Das bedeutet, dass du, wenn du einen Befehl in PowerShell ausführst, nicht nur plain Text-Ausgabe erhältst; Sondern strukturierte Daten, die du manipulieren und an weitere Befehle übergeben kannst.
+2. **Eine Skriptsprache:** PowerShell verwendet eine Skriptsprache, die bei PowerShell 7 auf .NET basiert und, im Vergleich zu Batch-Skripten in `cmd.exe`, komplexere und anspruchsvollere Skripte ermöglicht.
 3. **Integriert mit Windows:** PowerShell ist eng in das Windows-Betriebssystem integriert und ermöglicht eine einfache Verwaltung von Windows-Komponenten wie der Registry, Active Directory und Windows Management Instrumentation (WMI).
-4. **Konsistenz:** PowerShell folgt einem einheitlichen Syntax und einer sinnvollen Namenskonvention. Das macht es einfacher Powershell zu lernen und zu verwenden.
+4. **Konsistenz:** PowerShell folgt einer einheitlichen Syntax und einer sinnvollen Namenskonvention. Das macht es einfacher Powershell zu lernen und zu verwenden.
 5. **Erweiterbarkeit:** PowerShell ermöglicht die Erstellung und Verwendung von benutzerdefinierten Modulen, welche die Funktionalität erweitern können.
 
 ## Bevor wir anfangen
@@ -40,7 +42,7 @@ Für die Arbeit mit PowerShell, empfehle ich folgende Anwendungen/Erweiterungen 
 ## Empfehlenswert zur Arbeit mit PowerShell
 
 <CardGrid>
-  <LinkCard title="Installiere PowerShell" href="https://learn.microsoft.com/de-de/powershell/scripting/install/installing-powershell-on-windows?view=powershell-7.3" target="_blank" description="Die neuste cross-platform Version von Powershell." />
+  <LinkCard title="Installiere PowerShell" href="https://learn.microsoft.com/de-de/powershell/scripting/install/installing-powershell-on-windows" target="_blank" description="Die neuste cross-platform Version von Powershell." />
   <LinkCard title="Installiere Visual Studio Code" href="https://code.visualstudio.com/" target="_blank"
   description="Der Code-Editor der Wahl für Microsoft-Sprachen." />
   <LinkCard title="VSCode-Erweiterung: PowerShell" href="https://marketplace.visualstudio.com/items?itemName=ms-vscode.PowerShell" target="_blank"
@@ -63,13 +65,14 @@ Cmdlets (ausgesprochen "command-lets") sind einfache, einzelne Funktionen ausfü
 
 Aliase sind kurze, alternative Namen für Cmdlets, die das Tippen von Befehlen schneller und bequemer machen können. Anstelle von **`Get-ChildItem`** kannst du beispielsweise das Alias `gci`, oder auch `ls`, verwenden. PowerShell verfügt über viele integrierte Aliase, und Sie können auch eigene benutzerdefinierte Aliase erstellen.
 
-Um ein eigenes Alias in PowerShell zu erstellen, verwende das Cmdlet **`New-Alias`**. Nutze beispielsweise den folgenden Befehl, um ein Alias `ginit` zu erstellen, mit dem wir ein neues Git-Repository erstellen können.
+Ein Alias ist ein zweiter Name für **einen Befehl**, keine Abkürzung für eine ganze Befehlsfolge mitsamt Parametern. Probiere das in der aktuellen Sitzung aus:
 
 ```powershell
-New-Alias -Name ginit -Value 'git init && git add . && git commit -m "Initial Commit"'
+New-Alias -Name files -Value Get-ChildItem
+files -File
 ```
 
-Nach Ausführung dieses Befehls kannst du **`ginit`** als Abkürzung in der aktuellen Shell verwenden. Um das Alias permanent zu speichern, schreibe den Befehl in dein `$PROFILE`.
+Schreib in einem Skript lieber `Get-ChildItem -File` aus. So kann beim Lesen niemand `files` mit einem anderen Befehl verwechseln. Für eine Reihe von Kommandos ist eine [Funktion](../funktionen/) das passendere Werkzeug.
 
 ### Variablen
 

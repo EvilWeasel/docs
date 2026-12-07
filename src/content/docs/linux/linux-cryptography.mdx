@@ -1,52 +1,58 @@
 ---
-title: SSH und Kryptographie
-description: Remoteverbindungen mit ssh und digitale Schlüssel mit GnuPG.
+title: SSH, Schlüssel und Signaturen
+description: Host-Schlüssel von Anmeldeschlüsseln unterscheiden, SSH in einer VM einrichten und eine Dateisignatur prüfen.
 sidebar:
   order: 13
 ---
 
-- [x] ssh
-- [ ] gpg
-- [ ] signature-checking
-- [ ] (openssl) oder eher mkcert
+Bei SSH laufen zwei verschiedene Ausweiskontrollen. Das ist der Unterschied, der dir beim ersten Serverwechsel den Hintern rettet:
 
-SSH ist ein Protokoll, mit dem man sich auf Remote-Maschinen verbinden kann. Es unterstützt mehrere Authentifizierungsmethoden und ist generell als sehr sicher zu bewerten, zumindest solange man die Best-Practices zur Absicherung befolgt.
+| Frage | Womit? | Wo bleibt der private Schlüssel? |
+| --- | --- | --- |
+| Verbinde ich mich mit dem richtigen Server? | Host-Schlüssel; der Client merkt sich den öffentlichen Teil in `known_hosts`. | Auf dem Server |
+| Darf ich mich als dieser Benutzer anmelden? | Anmeldeschlüssel; der Server prüft den öffentlichen Teil in `authorized_keys`. | Auf dem Client |
 
-Nehmen wir an, wir haben 2 Ubuntu-Installationen:
+### 1. Server identifizieren
 
-- Ubuntu-Client -> Ubuntu Desktop 22.04.4
-- Ubuntu-Server -> Ubuntu Server 22.04.4
-
-Wir wollen uns von Client auf den Server verbinden. Das folgende Beispiel 
-
-## SSH-Server einrichten
-
-import { Steps } from '@astrojs/starlight/components';
-
-<Steps>
-1. Installiere OpenSSH-Server:
-   ```bash
-   sudo apt update && sudo apt install openssh-server
-   ```
-2. (Optional) Erstelle ein Backup der SSHD-Konfiguration:
-   ```bash
-   sudo cp /etc/ssh/sshd_config ~/sshd_config.bak
-   ```
-3. (Optional) Bearbeite die Konfiguration je nach Sicherheitsanforderungen.
-4. Erstelle eine Regel für die Firewall, damit SSH-Verbindungen erlaubt sind:
-   ```bash
-   sudo ufw enable && sudo ufw allow ssh
-   ```
-5. Starte den SSH-Server neu, um die Konfiguration neu zu laden:
-   ```bash
-   sudo systemctl restart sshd
-   ```
-</Steps>
-
-## SSH-Client verbinden
+Auf der Konsole deiner Ubuntu-Lab-VM installierst und prüfst du OpenSSH:
 
 ```bash
-ssh <username>@<hostname> # z.B. ssh max-muster@mybuntu
+sudo apt install openssh-server
+systemctl status ssh.service
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
 ```
 
-Die Verbindung kann anschließend mit `strg+d` oder mit dem `exit` Command geschlossen werden.
+Auf dem Client verbindest du dich mit `ssh lernuser@192.0.2.20` (Adresse und Benutzer anpassen). Beim ersten Verbindungsaufbau zeigt der Client den Fingerprint des angebotenen Host-Schlüssels an. Vergleiche bei einem **ED25519**-Host-Schlüssel den dortigen `SHA256:…`-Wert mit dem über die VM-Konsole ermittelten Wert.
+
+:::caution[„REMOTE HOST IDENTIFICATION HAS CHANGED“]
+Das kann eine frisch installierte VM sein oder schlicht die falsche Maschine. Hol dir den neuen Fingerprint unabhängig über die VM-Konsole oder vom zuständigen Admin. Erst wenn der Wechsel belegt ist, aktualisierst du den alten Eintrag, zum Beispiel mit `ssh-keygen -R 192.0.2.20` und einem erneuten Verbindungsaufbau mit Fingerprint-Abgleich.
+:::
+
+### 2. Den Benutzer mit einem Schlüssel anmelden
+
+Auf dem Client legst du einen separaten Lab-Schlüssel an und überträgst **nur** die Datei mit der Endung `.pub`. Für `ssh-copy-id` brauchst du beim ersten Mal einen bereits erlaubten Login.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/lab_ed25519 -C "Linux-Lab"
+ssh-copy-id -i ~/.ssh/lab_ed25519.pub lernuser@192.0.2.20
+ssh -i ~/.ssh/lab_ed25519 -o IdentitiesOnly=yes lernuser@192.0.2.20
+```
+
+Teste einen zweiten, frischen Login per Schlüssel, bevor du Passwort-Logins deaktivierst. Für eine Serveränderung prüfst du zuerst mit `sudo sshd -t` die Syntax und auf Ubuntu mit `sudo systemctl reload ssh.service` die Übernahme. Dein bestehender Login oder die VM-Konsole bleibt bis zur Gegenprobe offen.
+
+### 3. Woran erkennst du eine unveränderte Datei?
+
+Ein Hash wie SHA-256 ist ein Fingerabdruck der Bytes. Wenn dir jemand Datei *und* danebenstehende Prüfsumme austauscht, passt der Hash trotzdem. Eine Signatur beantwortet zusätzlich: „Hat jemand mit dem zu diesem öffentlichen Schlüssel passenden privaten Schlüssel dafür unterschrieben?“
+
+```bash
+sha256sum image.iso
+gpg --fingerprint
+gpg --verify SHA256SUMS.gpg SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+Das ist der Ablauf für einen Anbieter, der eine separat signierte `SHA256SUMS` veröffentlicht. Lade dessen öffentlichen Signaturschlüssel wie vom Anbieter dokumentiert und vergleiche den **vollständigen** Fingerprint aus einer vertrauenswürdigen Quelle. Prüfe dann, dass die Signatur gültig ist und dass *deine* ISO in der Ausgabe mit `OK` auftaucht. Eine gültige Signatur eines unbekannten Schlüssels reicht nicht.
+
+**Zur Übung:** Was darf ins Ticket: der Server-Fingerprint, dein `.pub`-Schlüssel oder dein privater Schlüssel? Fingerprint und öffentliche Schlüssel dürfen geteilt werden; der private Schlüssel bleibt privat. Warum? Weil er deine Anmeldeidentität nachweisen kann.
+
+Quellen: [Ubuntu: OpenSSH](https://documentation.ubuntu.com/server/how-to/security/openssh-server/) · [ssh-keygen(1)](https://man.openbsd.org/ssh-keygen) · [GnuPG: Signaturen prüfen](https://www.gnupg.org/gph/en/manual/x135.html).

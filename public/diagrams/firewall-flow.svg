@@ -1,15 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 394" role="img">
-<title>Wie eine Firewall entscheidet</title><desc>Eine Anfrage durchläuft die Firewall. Eine erlaubte Verbindung erreicht den Dienst, eine nicht erlaubte wird blockiert.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 383" role="img">
+<title>Vom Client bis zum Webdienst</title><desc>Ein neues TCP-SYN passiert die Eingangsregel oder wird verworfen. Ein passender Listener antwortet mit SYN-ACK; ohne Listener ist RST üblich.</desc>
 <defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#cbd5e1"/></pattern></defs>
-<path fill="#f8fafc" d="M0 0h780v394H0z"/><path fill="url(#dots)" opacity=".8" d="M0 0h780v394H0z"/>
+<path fill="#f8fafc" d="M0 0h780v383H0z"/><path fill="url(#dots)" opacity=".8" d="M0 0h780v383H0z"/>
 <g font-family="system-ui, sans-serif" fill="#25354e">
-<text x="28" y="55" font-size="29" font-weight="700">Wie eine Firewall entscheidet</text>
-<g><rect x="28" y="148" width="183" height="92" rx="15" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="119.5" y="186" text-anchor="middle" font-size="23" font-weight="650">Anfrage</text><text x="119.5" y="214" text-anchor="middle" font-size="17">z. B. TCP :443</text></g>
-<g><rect x="294" y="148" width="192" height="92" rx="15" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="390" y="186" text-anchor="middle" font-size="23" font-weight="650">Firewall</text><text x="390" y="214" text-anchor="middle" font-size="17">Regeln prüfen</text></g>
-<g><rect x="568" y="62" width="184" height="92" rx="15" fill="#dcfce7" stroke="#087347" stroke-width="1.5"/><text x="660" y="100" text-anchor="middle" font-size="23" font-weight="650">Dienst</text><text x="660" y="128" text-anchor="middle" font-size="17">Erlaubt</text></g>
-<g><rect x="568" y="237" width="184" height="92" rx="15" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="660" y="275" text-anchor="middle" font-size="23" font-weight="650">Blockiert</text><text x="660" y="303" text-anchor="middle" font-size="17">Standardregel</text></g>
-<path d="M212 194L284 194" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
-<path d="M487 174L558 114" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
-<path d="M487 215L558 282" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
-
+<text x="28" y="55" font-size="29" font-weight="700">Vom Client bis zum Webdienst</text>
+<g><rect x="24" y="164" width="156" height="82" rx="15" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="102" y="202" text-anchor="middle" font-size="23" font-weight="650">Client</text><text x="102" y="230" text-anchor="middle" font-size="17">SYN · TCP 8080</text></g>
+<g><rect x="223" y="164" width="152" height="82" rx="15" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="299" y="202" text-anchor="middle" font-size="23" font-weight="650">Firewall</text><text x="299" y="230" text-anchor="middle" font-size="17">Eingangsregeln</text></g>
+<g><rect x="427" y="164" width="150" height="82" rx="15" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="502" y="202" text-anchor="middle" font-size="23" font-weight="650">Socket</text><text x="502" y="230" text-anchor="middle" font-size="17">IP + Port</text></g>
+<g><rect x="612" y="84" width="150" height="80" rx="15" fill="#dcfce7" stroke="#087347" stroke-width="1.5"/><text x="687" y="122" text-anchor="middle" font-size="23" font-weight="650">Listener</text><text x="687" y="150" text-anchor="middle" font-size="17">SYN-ACK</text></g>
+<g><rect x="612" y="244" width="150" height="80" rx="15" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="687" y="282" text-anchor="middle" font-size="23" font-weight="650">Kein Listener</text><text x="687" y="310" text-anchor="middle" font-size="17">RST</text></g>
+<g><rect x="223" y="288" width="152" height="78" rx="15" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="299" y="326" text-anchor="middle" font-size="23" font-weight="650">Drop</text><text x="299" y="354" text-anchor="middle" font-size="17">Keine Antwort</text></g>
+<path d="M183 205L216 205" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M378 205L420 205" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M582 189L606 127" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M582 220L606 281" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M299 250L299 282" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="398" y="181" text-anchor="middle" font-size="13">Allow</text>
 </g></svg>

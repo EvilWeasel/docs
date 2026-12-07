@@ -1,19 +1,30 @@
 ---
-title: Websites for Webdevelopers
-description: Eine nicht vollständige Liste mit hilfreichen Websites für die Webentwicklung.
+title: Werkzeuge fürs Web
+description: Browser DevTools, MDN, Kompatibilität und ein kurzer Abnahmecheck für deine erste Website.
 ---
 
 import { LinkCard, CardGrid } from '@astrojs/starlight/components';
 
-## Lorem Ipsum Dolor Est
+Eine gute Tool-Sammlung beantwortet eine Frage. „Der Button ist kaputt“ ist noch keine. Ist er unsichtbar, kann man ihn nicht fokussieren, oder sendet er zwar die Anfrage, aber an die falsche Adresse?
 
+## Welches Werkzeug beantwortet was?
 
 <CardGrid>
-
-<LinkCard title="Test-Bilder für Development" href="https://picsum.photos" />
-
-<LinkCard title="Test-Logos für Development" href="https://logoipsum.com" />
-
+  <LinkCard title="MDN: HTML-Referenz" description="Welches Element passt, und bringt es das erwartete Verhalten schon mit?" href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements" />
+  <LinkCard title="MDN: Browser-Kompatibilität" description="Prüf die konkrete Eigenschaft und ihre Varianten, bevor du ein Fallback entfernst." href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference" />
+  <LinkCard title="Firefox DevTools: Accessibility Inspector" description="Sieh nach, wie dein Formular und seine Beschriftungen im Accessibility Tree ankommen." href="https://firefox-source-docs.mozilla.org/devtools-user/accessibility_inspector/" />
+  <LinkCard title="W3C: HTML-Validator" description="Findet ungültiges Markup. Ob die Seite eine gute Erfahrung ist, testest du weiterhin selbst." href="https://validator.w3.org/nu/" />
 </CardGrid>
 
-To be continued...
+## Mini-Lab: Vom „sieht komisch aus“ zum Befund
+
+1. Öffne eine eigene Seite mit Formular in den Browser DevTools. Stell einen schmalen Viewport ein, zum Beispiel **390 px**. Falls die Seite horizontal scrollt, markiere im Inspector das Element, das übersteht. Ist es eine feste Breite, eine lange Zeichenkette oder ein Bild?
+2. Klicke **den sichtbaren Text** neben einem Eingabefeld an. Wandert der Fokus ins Feld? Ein echtes `<label for="email">` verweist auf `id="email"`. Ein Placeholder ist dafür kein Ersatz; er verschwindet beim Tippen.
+3. Fang oben an und drück **Tab**, ohne die Maus zu benutzen. Der Fokus soll gut zu sehen sein und in sinnvoller Reihenfolge wandern. Ein Link navigiert, ein Button löst eine Aktion aus. Bau beides mit dem passenden HTML-Element.
+4. Öffne den Network Tab und lade neu. Wenn zum Beispiel Schrift oder CSS fehlen: Schau **zuerst auf URL und Status**, bevor du die Layout-Regeln änderst. Besonders wichtig, wenn dein Projekt unter einem Pfad statt an der Domain-Wurzel liegt.
+
+:::tip[Was am Ende im Ticket stehen könnte]
+„Unter 420 px lässt das Bild den Header überlaufen. Das Bild hatte `width: 540px` ohne Begrenzung auf den Container. Nach `max-width: 100%` bei 390 px und am Desktop geprüft.“ Das ist reproduzierbar. „CSS gefixt“ hilft der nächsten Person kaum.
+:::
+
+Für reine Layout-Übungen kannst du [Picsum](https://picsum.photos/) als Platzhalter verwenden. Sobald das Bild etwas erklärt, nimm ein eigenes lokales Asset und schreib einen passenden Alternativtext.

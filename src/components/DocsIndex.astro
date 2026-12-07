@@ -1,0 +1,88 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const tracks = [
+  ["01", "Git", "Versionsverwaltung vom ersten Commit bis zu den Objekten hinter Git.", "Git entdecken", "git/uebersicht/"],
+  ["02", "Linux", "Shell, Dateisystem und Netzwerk. Mit Befehlen zum Ausprobieren.", "Zu Linux", "linux/linux-die-erste-stunde/"],
+  ["03", "PowerShell", "Objekte, Pipelines und Skripte für Aufgaben, die sich wiederholen.", "Zu PowerShell", "powershell/introduction/"],
+  ["04", "UML", "Diagramme lesen und Modelle so zeichnen, dass andere sie verstehen.", "Zu UML", "uml/unified-modeling-language/"],
+  ["05", "Webentwicklung", "Formulare, Layout und Schrift: kleine Beispiele mit sichtbarem Ergebnis.", "Zum Web", "webentwicklung/forms/"],
+  ["06", "Astro", "Statische Seiten aufbauen und nur dort JavaScript laden, wo es gebraucht wird.", "Zu Astro", "astro/einleitung/"],
+];
+---
+<section class="docs-index not-content" aria-labelledby="lernpfade">
+  <header class="docs-index__heading">
+    <div><p>01 / THEMEN</p><h2 id="lernpfade">Wo fängst du an?</h2></div>
+    <p>Such dir ein Thema aus. Jeder Einstieg führt zu Beispielen, Erklärungen und weiteren Artikeln.</p>
+  </header>
+  <ul class="docs-index__tracks">
+    {tracks.map(([n, title, lead, action, url]) => (
+      <li><a href={`${base}/${url}`}>
+        <span class="docs-index__track-no">{n}</span>
+        <h3>{title}</h3>
+        <p>{lead}</p>
+        <span class="docs-index__action">{action} <span aria-hidden="true">→</span></span>
+      </a></li>
+    ))}
+  </ul>
+  <aside class="docs-index__exercise" aria-label="Übung für zwischendurch">
+    <div>
+      <p class="docs-index__eyebrow">02 / ZUM AUSPROBIEREN</p>
+      <h2>Wie groß wird ein Scan?</h2>
+      <p>Rechne von Fläche und Auflösung bis zur Dateigröße. Mit Excalidraw-Diagramm und einer Frage zum Selbstcheck.</p>
+    </div>
+    <a href={`${base}/zertifikate/excalidraw-test/`}>Zur Übung <span aria-hidden="true">→</span></a>
+  </aside>
+</section>
+<style>
+.docs-index { padding-block: 2rem 3rem; }
+.docs-index__heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: .75rem 1.5rem; }
+.docs-index__heading > p { max-inline-size: 41ch; color: var(--docs-muted); margin: 0; font-size: .95rem; }
+.docs-index__heading > div p, .docs-index__eyebrow, .docs-index__track-no {
+  color: var(--sl-color-accent-high);
+  font: 610 .73rem/1.35 var(--docs-argon);
+  letter-spacing: .095em;
+  margin: 0;
+}
+.docs-index h2 { font-size: clamp(1.45rem, 3vw, 2.25rem); margin: .25rem 0 0; }
+.docs-index__tracks {
+  list-style: none;
+  display: grid;
+  padding: 0;
+  margin: 1.35rem 0 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block-start: 1px solid var(--docs-outline);
+  border-inline-start: 1px solid var(--docs-outline);
+}
+.docs-index__tracks li { min-width: 0; }
+.docs-index__tracks a {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  text-decoration: none;
+  color: var(--sl-color-white);
+  padding: clamp(.85rem, 3vw, 1.45rem);
+  border-inline-end: 1px solid var(--docs-outline);
+  border-block-end: 1px solid var(--docs-outline);
+}
+.docs-index__tracks a:is(:hover, :focus-visible) { background: var(--docs-panel); }
+.docs-index__tracks h3 { margin: .48rem 0 .4rem; font-size: 1.18rem; }
+.docs-index__tracks p { margin: 0 0 .85rem; color: var(--docs-muted); font-size: .94rem; line-height: 1.52; }
+.docs-index__action { margin-top: auto; font-size: .82rem; font-weight: 650; color: var(--sl-color-accent-high); }
+.docs-index__exercise {
+  margin-block-start: 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+  padding: clamp(1rem, 3vw, 1.55rem);
+  border: 1px solid var(--docs-outline);
+  border-radius: .55rem;
+  background: var(--docs-panel);
+}
+.docs-index__exercise h2 { font-size: clamp(1.15rem, 2vw, 1.5rem); }
+.docs-index__exercise p:not(.docs-index__eyebrow) { margin: .4rem 0 0; color: var(--docs-muted); }
+.docs-index__exercise a { color: var(--sl-color-accent-high); text-underline-offset: .2em; font-weight: 650; }
+@media (max-width: 62rem) { .docs-index__tracks { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 36rem) { .docs-index__tracks { grid-template-columns: minmax(0, 1fr); } }
+</style>

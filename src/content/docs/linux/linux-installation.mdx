@@ -1,23 +1,47 @@
 ---
-title: Installation mit SCVMM
-description:
-  Eine Anleitung in Präsentationsformat, zum installieren von Ubuntu mithilfe
-  von SCVMM, dem Software Center Virtual Machine Manager, von Microsoft.
+title: "Linux installieren: WSL, VM oder Hardware?"
+description: Such dir für dein Linux-Lab die richtige Umgebung aus, installiere Ubuntu und prüfe, ob dein Basis-Setup funktioniert.
 sidebar:
   order: 0
-template: splash
 ---
 
 import { LinkCard } from "@astrojs/starlight/components";
 
+Bevor du ein ISO lädst: Was willst du **üben**? Für die ersten Shell-Befehle brauchst du kein zweites Notebook. Wenn du dagegen den Bootvorgang oder eine zweite virtuelle Netzwerkkarte untersuchen willst, hilft eine echte VM.
+
+| Umgebung | Dafür würde ich sie nehmen | Was du dabei nicht übst |
+| --- | --- | --- |
+| [WSL 2](../linux-install-wsl/) | Bash, Git, Paketmanagement, Skripte und die üblichen CLI-Tools neben Windows | Einen separaten Rechner booten, virtuelle Platten im Installer partitionieren oder Switches und Boot-Fehler wie an einer VM testen |
+| [Hyper-V-VM](../linux-install-hyperv/) | Installation, SSH zwischen zwei Rechnern, Firewall, Dienste und Rückkehr per Checkpoint | Treiber oder Fehlersuche an echter Hardware |
+| Eigene Hardware oder leere Ersatz-SSD | UEFI, Bootloader, Datenträger, Treiber und die Nutzung als eigener Rechner | Schnelles Zurücksetzen per VM-Checkpoint |
+
+## Das kleinste brauchbare Linux-Lab
+
+1. **Installiere eine unterstützte Ubuntu-LTS-Version** für die Übungen. Eine Server-VM ohne Desktop reicht für die meisten Beispiele; ein Desktop ist sinnvoll, wenn du Linux als Arbeitsplatzsystem ausprobieren willst.
+2. **Setze einen normalen Benutzer auf.** Du arbeitest in den Übungen damit und verwendest `sudo` nur dort, wo du Adminrechte brauchst.
+3. **Prüfe, welche Umgebung tatsächlich läuft.** Auf einer VM solltest du die UEFI-/Boot- und Datenträgerübungen dort durchführen und nicht auf dem Windows-Host. `wsl -l -v` in PowerShell zeigt bei WSL unter `VERSION`, ob deine Distribution WSL 2 nutzt.
+
+```bash
+cat /etc/os-release
+whoami
+id
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS
+ip -br addr
+```
+
+**Abnahme:** Kannst du die Distribution nennen, deinen Benutzer zeigen und die Schnittstelle mit der Lab-IP erkennen? Wenn du eine VM nutzt, mach nach den Updates und diesem Basischeck einen Checkpoint wie `clean-linux-lab`. So kannst du die nächste Übung bewusst ausprobieren und anschließend zurückspringen. Ein Checkpoint ersetzt kein Backup wichtiger Dateien.
+
+:::caution[Installation auf Hardware]
+Kläre vor dem Start, welche Platte der Installer überschreiben würde. Nutze nach Möglichkeit eine leere Ersatz-SSD und prüfe, dass du ein funktionierendes Backup hast. Für den Unterricht ist eine VM die schnellere Wahl, solange du keine Hardware brauchst.
+:::
+
+## Unterrichtsmaterial: SCVMM
+
+Die ältere Präsentation bleibt als Beispiel für die Bereitstellung einer VM über System Center Virtual Machine Manager erhalten. Wenn bei dir nur der lokale Hyper-V-Manager läuft, nimm stattdessen die Hyper-V-Anleitung oben.
+
 <LinkCard
-  title="Link zur Präsentation"
+  title="Präsentation: Ubuntu-VM über SCVMM einrichten"
   href="https://boilerplatesharp.github.io/slides-vms-aufsetzen/"
-  target="_blank"
 />
 
-<iframe
-  src="https://boilerplatesharp.github.io/slides-vms-aufsetzen/"
-  style="width:100%; height: 600px;"
-  frameborder="0"
-></iframe>
+Als Nächstes: [Die erste Stunde in Linux](../linux-die-erste-stunde/).

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 487" role="img">
+<title>Git: Commit und Inhalt</title><desc>main referenziert Commit B; dieser referenziert den Parent A und den Root-Tree. Der Tree verbindet README.md mit dem Blob, der die Dateibytes enthält.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker><pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="1" fill="#cbd5e1"/></pattern></defs>
+<path fill="#f8fafc" d="M0 0h360v487H0z"/><path fill="url(#dots)" opacity=".8" d="M0 0h360v487H0z"/>
+<g font-family="system-ui, sans-serif" fill="#25354e">
+<text x="28" y="55" font-size="21" font-weight="700">Git: Commit und Inhalt</text>
+<g><rect x="22" y="69" width="146" height="76" rx="15" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="95" y="107" text-anchor="middle" font-size="18" font-weight="650">main</text><text x="95" y="135" text-anchor="middle" font-size="14">Bewegliche Ref</text></g>
+<g><rect x="22" y="176" width="146" height="76" rx="15" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="95" y="214" text-anchor="middle" font-size="18" font-weight="650">Commit B</text><text x="95" y="242" text-anchor="middle" font-size="14">Snapshot + Parent</text></g>
+<g><rect x="199" y="176" width="137" height="76" rx="15" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/><text x="267.5" y="214" text-anchor="middle" font-size="18" font-weight="650">Commit A</text><text x="267.5" y="242" text-anchor="middle" font-size="14">Älterer Snapshot</text></g>
+<g><rect x="22" y="289" width="146" height="76" rx="15" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/><text x="95" y="327" text-anchor="middle" font-size="18" font-weight="650">Tree</text><text x="95" y="355" text-anchor="middle" font-size="14">Dateinamen</text></g>
+<g><rect x="22" y="403" width="146" height="76" rx="15" fill="#dcfce7" stroke="#087347" stroke-width="1.5"/><text x="95" y="441" text-anchor="middle" font-size="18" font-weight="650">Blob</text><text x="95" y="469" text-anchor="middle" font-size="14">Dateibytes</text></g>
+<path d="M95 149L95 170" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M174 214L193 214" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M95 257L95 283" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M95 371L95 397" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>
+<text x="185" y="152" text-anchor="middle" font-size="13">parent</text>
+<text x="137" y="262" text-anchor="middle" font-size="13">root tree</text>
+<text x="146" y="376" text-anchor="middle" font-size="13">README.md</text>
+</g></svg>

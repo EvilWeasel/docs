@@ -6,24 +6,24 @@ sidebar:
   badge: tip
 ---
 
-Die Unified Modeling Language, oder UML in kurz, ist eine **standardisierte visuelle Sprache um das Design eines Systems darzustellen**.
+UML ist eine standardisierte Bildsprache für Software und Prozesse. Ein Diagramm ist dann gut, wenn es im Gespräch eine konkrete Frage beantwortet. Wenn niemand weiß, was es klären soll, hilft auch das schönste Whiteboard nicht.
 
-UML ist ca. 1995 bei "Rational Software" entstanden und wurde *1997 von der Object Management Group (OMG) adoptiert*. Die meisten Entwickler nutzen nicht den exakten UML Standard, sondern ein Subset davon.
+## Ein Projekt, fünf Blickwinkel
 
-## 3 Kategorien
+Dein Kurs verleiht Laptops. Eine Teilnehmerin wählt ein bestimmtes Gerät, reserviert es und holt es bei der Kursleitung ab. Die Kursleitung erfasst später die Rückgabe. Ein Laptop darf höchstens eine aktive Reservierung haben. Eine Stornierung gibt ihn wieder frei; bei der Ausgabe muss die Reservierung gültig sein.
 
-UML gibt uns ein **einheitliches Format und Regeln**, um viele Arten von Diagrammen darzustellen. Diese können in **3 Kategorien** eingeteilt werden: `behavior diagrams`, `interaction diagrams` und `structure diagrames`
+| Was willst du klären? | Was zeichnest du? |
+| --- | --- |
+| Wer braucht welche Funktion? | [Anwendungsfalldiagramm](../use-case-diagram-docs/) |
+| Welche Entscheidungen verzweigen einen Ablauf? | [Aktivitätsdiagramm](../activity-diagram-docs/) |
+| Welche Objekte gibt es und wie viele gehören zusammen? | [Klassendiagramm](../class-diagram-docs/) |
+| Welche Nachricht geht wann an wen? | [Sequenzdiagramm](../sequence-diagram-docs/) |
+| Darf **dieses Gerät** in seinem aktuellen Zustand ausgegeben werden? | [Zustandsdiagramm](../state-machine-diagram-docs/) |
 
-Zu Deutsch: `Verhaltensdiagramme`, `Interaktivitätsdiagramme` und `Strukturdiagramme`
+Das ist fünfmal dieselbe Anwendung. Du entscheidest, welche Information du gerade brauchst. Das Klassendiagramm ist ein Strukturdiagramm. Anwendungsfall, Aktivität und Zustand gehören zu den Verhaltensdiagrammen. Sequenzdiagramme sind Interaktionsdiagramme, also eine Untergruppe der Verhaltensdiagramme.
 
-### Strukturdiagramme
+### Bevor du loszeichnest
 
-Strukturdiagramme repräsentieren alle **statischen Aspekte des Systems**. Es stellt alle notwendigen Teile unseres Gesamtsystems dar. Dazu gehören unter anderem das **Klassendiagramm** oder das **Komponentendiagramm**.
+Schreib die Frage oben aufs Blatt. Lege fest, wo das betrachtete System anfängt und aufhört. Nimm dann einen konkreten Beispieldatensatz: **Mina reserviert Laptop L-17**. Geh dein Diagramm damit ab. Falls ein Pfeil, eine Rolle oder eine Bedingung nicht eindeutig lesbar ist, passt du das Modell an, nicht den Beispielsatz.
 
-### Verhaltensdiagramme
-
-Verhaltensdiagramme repräsentieren alle **dynamischen Aspekte des Systems**. Es beschreibt alle Vorgänge innerhalb des Systems. Sie werden vor allem verwendet, um die Funktionalität einer Software zu modellieren. Beispiele für Verhaltensdiagramme sind das **Aktivitätsdiagramm**, welches die Business-Logik der einzelnen Komponenten Step-By-Step darstellt und das **Anwendungsfalldiagramm**, mit dem grafisch dargestellt wird, wie Anwender mit dem System interagieren. Das **Zustandsdiagramm** gehört ebenfalls zu den Verhaltensdiagrammen.
-
-### Interaktivitätsdiagramme
-
-Interaktivitätsdiagramme gehören zu den Verhaltensdiagrammen, beschreiben allerdings genauer den **"Control-Flow"** der Applikation und wie **Datenübertragung** innerhalb des Systems modelliert wird. Das **Sequenzdiagramm**, zum Beispiel, zeigt, wie Objekte miteinander kommunizieren.
+Wenn du ein Symbol genau nachschlagen willst: [UML 2.5.1 bei der Object Management Group](https://www.omg.org/spec/UML/).

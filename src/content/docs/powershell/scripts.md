@@ -1,46 +1,66 @@
 ---
-title: Erstellen von Powershell-Scripts
-description: Erstellen von Powershell-Scripts
+title: "PowerShell-Skripte schreiben"
+description: "Aus einer funktionierenden Pipeline ein Skript mit Parametern, sauberer Ausgabe und nachvollziehbaren Fehlern machen."
 sidebar:
   order: 15
 ---
 
-PowerShell-Scripts sind nützlich, um komplexe Aufgaben und Automatisierung in einer Windows-Umgebung durchzuführen.
+Wenn du dieselbe Pipeline in zwei Sessions zusammensuchst, ist das ein guter Zeitpunkt für eine `.ps1`-Datei. Ein Skript sollte einen klaren Auftrag haben: **Welche Eingaben brauche ich, was gebe ich aus, und was mache ich mit einem Fehler?**
 
-Erstelle zunächst eine Datei mit der Erweiterung **`.ps1`**. Diese können jeden Texteditor verwenden, wie z. B. Notepad oder Visual Studio Code. Schreibe deinen PowerShell-Code in die Datei und speichern diesen.
+## Vom Inventar zur wiederverwendbaren Abfrage
 
-```powershell
-$currentTime = Get-Date
-Write-Host "Aktuelle Zeit: $currentTime"
+Speichere den Block als `Get-LowDiskDevice.ps1`. Als Eingabe dient die Datei `devices.csv` aus dem [Inventar-Labor](../objekt-pipeline/).
+
+```powershell title="Get-LowDiskDevice.ps1"
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)]
+    [string]$InventoryPath,
+
+    [ValidateRange(1, 100000)]
+    [int]$ThresholdGiB = 15
+)
+
+$rows = Import-Csv -LiteralPath $InventoryPath -ErrorAction Stop
+
+foreach ($row in $rows) {
+    $free = 0
+
+    if (-not [int]::TryParse($row.FreeGiB, [ref]$free) -or $free -lt 0) {
+        Write-Warning "Ungültiger Speicherwert für '$($row.Name)': '$($row.FreeGiB)'"
+        continue
+    }
+
+    if ($row.OS -eq 'Windows' -and $free -lt $ThresholdGiB) {
+        [PSCustomObject]@{
+            Name    = $row.Name
+            FreeGiB = $free
+        }
+    }
+}
 ```
 
-## Ausführen eines PowerShell Scripts
+- **Parameter** statt fest verdrahtetem Dateinamen oder Grenzwert.
+- **Abbruch** bei einer Datei, die gar nicht gelesen werden kann: Ohne Daten wäre der Bericht irreführend.
+- **Warnung und weiter** bei einer einzelnen ungültigen Zeile: Der Rest der Liste kann immer noch nützlich sein.
+- **Objekte als Ausgabe.** Aufrufende entscheiden selbst, ob sie sortieren, exportieren oder eine Tabelle anzeigen.
 
-Bevor du ein PowerShell-Script ausführen kannst, stelle sicher, dass die Ausführungsrichtlinie auf deinem System die Ausführung von Scripts zulässt. Mehr dazu findest du [hier](../execution-policies/).
-
-Während unserer Schulung wäre es Sinnvoll diese auf `RemoteSigned` zu setzen, um sicherzustellen dass unsere Scripte ausführbar sind.
-
-```powershell
-Set-ExecutionPolicy RemoteSigned
-```
-
-Nun können wir unser Script wie folgt aufrufen:
+## Aufrufen und bewusst einen Fehler provozieren
 
 ```powershell
-.\MeinScript.ps1
+$inventoryFile = Join-Path $lab 'devices.csv'
+
+& './Get-LowDiskDevice.ps1' -InventoryPath $inventoryFile -ThresholdGiB 12 |
+    Sort-Object -Property FreeGiB |
+    Format-Table
 ```
 
-## Beispiel: Automatisches Löschen von temporären Dateien
+Erwartet: `montage-01` und `montage-05`. `buero-04` hat genau 12 GiB; `-lt` schließt den Grenzwert aus. Ersetze den Pfad versuchsweise durch einen nicht vorhandenen Dateinamen. Du solltest den Importfehler sehen, aber keinen scheinbar erfolgreichen leeren Bericht.
 
-Angenommen, du möchtest ein PowerShell-Script erstellen, um automatisch temporäre Dateien in Ihrem Benutzerprofil zu löschen. Hier ist ein Beispiel für ein solches Script:
+`./` vor dem Dateinamen heißt „Datei im aktuellen Verzeichnis“. Für einen Pfad in einer Variable oder mit Leerzeichen ist der Aufrufoperator `&` praktisch. Wenn dich Windows beim Ausführen blockiert, schau zuerst in die [Ausführungsrichtlinien](../execution-policies/).
 
-```powershell
-$tempFolderPath = $env:TEMP
-Write-Host "Temporäre Dateien werden gelöscht: $tempFolderPath"
+## Übung: Gib dem Skript einen zweiten Kunden
 
-Get-ChildItem -Path $tempFolderPath -Recurse | Remove-Item -Force -Recurse -ErrorAction SilentlyContinue
+Jemand aus der Lager-IT möchte nur Linux-Geräte sehen. Füge einen Parameter `-OS` mit dem Standardwert `Windows` hinzu und verwende ihn im Filter anstelle des festen Textes. Versuche anschließend, genau `lager-03` mit 3 GiB zu erhalten. Prüfe danach, dass der bisherige Aufruf ohne `-OS` dasselbe Ergebnis wie zuvor liefert.
 
-Write-Host "Temporäre Dateien erfolgreich gelöscht."
-```
-
-Speicher das Script als **`CleanTempFiles.ps1`** und führe es in der PowerShell-Konsole aus, wie im vorherigen Abschnitt beschrieben.
+Wenn dein Skript später selbst Änderungen vornimmt, baue zuerst die [Vorschau mit -WhatIf](../whatif/) ein. Eine Auswertung und eine Änderung haben unterschiedliche Konsequenzen.

@@ -19,13 +19,13 @@ Auszug aus der Manpage für `adduser`:
 
 ### adduser
 
-Der Befehl `adduser` wird verwendet, um einen neuen Benutzer zur Linux-System hinzuzufügen. Es erstellt automatisch ein Home-Verzeichnis für den Benutzer und führt andere notwendige Konfigurationsschritte durch.
+Der Befehl `adduser` wird verwendet, um einen neuen Benutzer zum Linux-System hinzuzufügen. Es erstellt automatisch ein Home-Verzeichnis für den Benutzer und führt andere notwendige Konfigurationsschritte durch.
 
 ```shell
 sudo adduser username
 ```
 
-Das System wird nun nach dem vollständigen Namen, dem Geburtsdatum und dem Kontakt des Benutzers fragen. Diese Informationen sind optional und können mit Enter übersprungen werden. Das Passwort muss man jedoch angeben.
+Das System wird nun nach dem vollständigen Namen, optionalen Kontaktdaten fragen. Diese Informationen sind optional und können mit Enter übersprungen werden. Das Passwort muss man jedoch angeben.
 
 ```bash
 Enter new UNIX password:  
@@ -100,3 +100,35 @@ groups username
 ```shell
 sudo usermod -aG newgroup username
 ```
+
+## Der echte Fall: Warum darf mein Kollege hier nichts schreiben?
+
+Sagen wir, die Gruppe `projekt` soll einen gemeinsamen Ordner bearbeiten. Prüfe in dieser Reihenfolge:
+
+```bash
+id                         # Gruppen dieser laufenden Sitzung
+getent group projekt       # Was das System über die Gruppe weiß
+namei -l /srv/projekt-lab      # Rechte auf jeder Stufe bis zum Ziel
+ls -ld /srv/projekt-lab        # Rechte des Zielordners selbst
+```
+
+Eine neue Gruppenmitgliedschaft in der Datenbank macht eine **bestehende Shell** nicht rückwirkend zum Mitglied. Melde dich nach einer Änderung neu an und prüfe `id` erneut. Beim Verzeichnis bedeutet `x` „durchqueren“; fehlt es auf einem Elternordner, helfen passende Rechte auf der Datei allein nicht.
+
+### Übung in einer Lab-VM: Neuer Inhalt erbt die Projektgruppe
+
+Nimm eine VM mit einem vorhandenen Testbenutzer namens `lernuser`. Verwende einen eigenen Ordner für die Übung:
+
+```bash
+sudo groupadd projekt
+sudo usermod -aG projekt lernuser
+sudo install -d -o root -g projekt -m 2770 /srv/projekt-lab
+sudo -iu lernuser
+id
+touch /srv/projekt-lab/notiz.txt
+ls -l /srv/projekt-lab/notiz.txt
+exit
+```
+
+Die führende `2` in `2770` setzt bei einem Verzeichnis das **setgid-Bit**. Neue Dateien erhalten dann hier die Gruppe `projekt`; ob die Gruppe daran auch schreiben darf, hängt zusätzlich vom Dateimodus bzw. der `umask` ab. Beim `usermod` ist `-a` das kleine wichtige Detail: Mit `-G` allein ersetzt du die bisherige Liste zusätzlicher Gruppen.
+
+**Abnahme:** Lass dir mit `id` zeigen, dass der Testbenutzer die Gruppe tatsächlich hat. Lass dir mit `ls -l` zeigen, dass die neue Datei zur Projektgruppe gehört. Damit hast du zwei verschiedene Dinge geprüft.

@@ -1,0 +1,70 @@
+---
+title: Git-Objects
+description: Ein Whiteboard und ein Mini-Repo zeigen, wie Commit, Tree, Blob und Branch zusammenhängen.
+sidebar:
+  order: 4
+---
+
+import Diagram from "/src/components/Diagram.astro";
+import Quiz from "/src/components/Quiz.astro";
+
+Stell dir vor, du hast zweimal auf „Speichern“ gedrückt und willst zurück zur ersten Version. Git speichert keine Kopie deines kompletten Ordners pro Commit. Es baut aus kleinen Objekten einen **Snapshot**, den es später wieder zusammensetzen kann.
+
+## Blob
+
+Ein **Blob** enthält die Bytes einer Datei, aber **keinen Dateinamen**. Haben `README.md` und `hinweis.txt` genau denselben Inhalt, kann Git für beide denselben Blob referenzieren. Die Objekt-ID wird aus Typ, Größe und Inhalt berechnet; das Hashformat hängt vom Repo ab.
+
+## Tree
+
+Ein **Tree** enthält eine Liste von Einträgen: Name, Modus und Objekt-ID. Der Eintrag für eine Datei zeigt auf ihren Blob, ein Unterverzeichnis auf einen weiteren Tree. Darum kann Git eine Datei umbenennen, ohne für unveränderten Inhalt einen neuen Blob anlegen zu müssen.
+
+## Commit
+
+Ein **Commit** verweist auf den Root-Tree des Snapshots. Außerdem enthält er unter anderem Autor, Committer, Zeitangaben und Nachricht. Der erste Commit hat keinen Parent, ein normaler Folge-Commit meistens einen und ein Merge-Commit mehrere. Eine Signatur kann optional Bestandteil des Commits sein.
+
+`main` ist **kein Git-Objekt**, sondern eine bewegliche Referenz auf einen Commit. Die Pfeile am Commit zeigen dagegen auf feste Objekte.
+
+<Diagram
+  diagram="git-objects"
+  title="Welche Pfeile bewegen sich?"
+  description="main zeigt auf Commit B. B verweist auf seinen Parent A und seinen Snapshot-Tree. Der Tree-Eintrag README.md zeigt auf den Blob mit dem Text. Beim nächsten Commit bewegt sich main; die Verweise in B bleiben gleich."
+/>
+
+## Im Terminal: Vom Branch bis zu den Bytes
+
+In einem leeren Test-Repo nachspielen. Die Identität gilt nur für dieses Repo.
+
+```bash
+labdir="$(mktemp -d)/git-objekt-lab"
+git init -b main "$labdir"
+cd "$labdir"
+git config user.name "Git Lab"
+git config user.email "git-lab@example.test"
+printf '# Erste Version\n' > README.md
+git add README.md
+git commit -m "Erster Snapshot"
+printf '\nEin zweiter Absatz.\n' >> README.md
+git add README.md
+git commit -m "Absatz ergänzt"
+```
+
+Jetzt folgst du den Pfeilen aus dem Diagramm:
+
+```bash
+git rev-parse main           # Welche Commit-ID steckt im Branch?
+git cat-file -p main         # Commit B: root tree, parent, author, …
+git cat-file -p main^        # Parent von B: Commit A
+git ls-tree main             # Dateiname, Modus und Blob-ID aus dem Tree
+git cat-file -p main:README.md  # Bytes des neuen README-Blobs
+git cat-file -p main^:README.md # Bytes der ersten Version
+```
+
+**Gegenprobe:** Leg eine zweite Datei an, die eine exakte Kopie des README ist. Stage und committe sie erneut. `git ls-tree main` zeigt zwei Dateinamen, aber dieselbe Blob-ID. Beim Commit ändern sich der Branch-Zeiger und der Snapshot-Tree; der Blob bleibt der gleiche.
+
+<Quiz question="Du erstellst Commit C auf main. Welcher bereits existierende Pfeil ändert sein Ziel?" options={[
+  { text: "main zeigt jetzt auf Commit C.", correct: true, feedback: "Genau: Die Referenz bewegt sich. C bekommt einen neuen Parent-Verweis auf B." },
+  { text: "Commit B zeigt jetzt auf den Tree von C.", feedback: "Der Tree-Verweis gehört zur unveränderlichen Commit-ID von B. Der neue Tree gehört zu C." },
+  { text: "Der Parent von B wird Commit C.", feedback: "Ein Parent zeigt zurück in die Historie. B behält A; C verweist zurück auf B." },
+]} />
+
+Zum Nachlesen: [Pro Git: Git-Objekte](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects) · [Pro Git: Git-Referenzen](https://git-scm.com/book/en/v2/Git-Internals-Git-References).

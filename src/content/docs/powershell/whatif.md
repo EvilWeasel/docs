@@ -1,30 +1,59 @@
 ---
-title: Was wenn?
-description: Powershell-Scripte sicher testen mit dem "-WhatIf" Parameter
+title: "Änderungen mit -WhatIf planen"
+description: "Dateioperationen mit Vorschau prüfen und ShouldProcess in eigene PowerShell-Funktionen einbauen."
 ---
 
-Der PowerShell-Parameter "WhatIf" ermöglicht es, PowerShell-Skripte zu testen, ohne dass tatsächliche Änderungen an der betreffenden Umgebung vorgenommen werden. Dadurch können potenzielle Auswirkungen von Skripten oder Befehlen überprüft werden, bevor sie tatsächlich ausgeführt werden. Dies ist besonders nützlich, um unerwünschte Auswirkungen auf das System zu vermeiden, wenn der Skript-Code nicht einwandfrei funktioniert.
+„Nur kurz umbenennen“ klingt ganz harmlos, bis du feststellst, dass du im falschen Verzeichnis warst. Mit **`-WhatIf`** zeigen unterstützende Befehle, was sie vorhaben, bevor sie es wirklich tun. Das ist praktisch, wenn später nicht nur eine Datei betroffen ist.
 
-## Beispiel 1: Löschen von Dateien
-
-```powershell
-# Zeigt an, welche Dateien gelöscht werden würden, ohne dass sie tatsächlich gelöscht werden
-Remove-Item "C:\\Temp\\*.txt" -WhatIf
-
-# Löscht tatsächlich die Dateien
-Remove-Item "C:\\Temp\\*.txt"
-```
-
-In diesem Beispiel wird der Parameter "WhatIf" verwendet, um zu zeigen, welche Dateien gelöscht werden würden, wenn der Befehl tatsächlich ausgeführt würde. Auf diese Weise kann man sicherstellen, dass nur tatsächlich zu löschende Dateien entfernt werden, ohne versehentlich wichtige Dateien zu löschen.
-
-## Beispiel 2: Erstellen von Verzeichnissen
+## Vorschau mit einer selbst erzeugten Datei
 
 ```powershell
-# Zeigt an, welche Verzeichnisse erstellt werden würden, ohne dass sie tatsächlich erstellt werden
-New-Item -ItemType Directory -Path "C:\\Temp\\NewFolder" -WhatIf
+$lab = (New-Item -ItemType Directory -Path (
+    Join-Path ([IO.Path]::GetTempPath()) "ps-whatif-$([guid]::NewGuid())"
+)).FullName
 
-# Erstellt tatsächlich das Verzeichnis
-New-Item -ItemType Directory -Path "C:\\Temp\\NewFolder"
+$draft = Join-Path $lab 'draft.txt'
+$final = Join-Path $lab 'report.txt'
+'Beispieldaten' | Set-Content -LiteralPath $draft
+
+Rename-Item -LiteralPath $draft -NewName 'report.txt' -WhatIf
+Test-Path -LiteralPath $draft
+Test-Path -LiteralPath $final
 ```
 
-Dieses Beispiel zeigt, wie "WhatIf" verwendet werden kann, um zu zeigen, welche Verzeichnisse erstellt würden, wenn der Befehl tatsächlich ausgeführt würde.
+Nach der WhatIf-Meldung müssen **`True`, `False`** erscheinen. Die Datei ist noch unter ihrem alten Namen da. Wenn der Zielname stimmt, kannst du den Befehl für diesen Übungsordner ohne `-WhatIf` durchführen:
+
+```powershell
+Rename-Item -LiteralPath $draft -NewName 'report.txt'
+Test-Path -LiteralPath $draft
+Test-Path -LiteralPath $final
+```
+
+Jetzt bekommst du **`False`, `True`**. Du kannst im nächsten Schritt direkt mit der soeben umbenannten Datei weiterarbeiten.
+
+## Die Vorschau im eigenen Werkzeug
+
+```powershell
+function Set-LabReportContent {
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path
+    )
+
+    if ($PSCmdlet.ShouldProcess($Path, 'Inhalt überschreiben')) {
+        Set-Content -LiteralPath $Path -Value 'Freigegebener Bericht'
+    }
+}
+
+Set-LabReportContent -Path $final -WhatIf
+Get-Content -LiteralPath $final
+```
+
+Du solltest weiterhin `Beispieldaten` lesen. Beim Aufruf von `ShouldProcess()` meldet die Vorschau, was an welchem Ziel passieren würde, und liefert `$false` zurück. Die eigentliche Änderung liegt **im** `if`-Block. Erst damit kann dein Werkzeug `-WhatIf` sinnvoll unterstützen.
+
+:::note
+`-WhatIf` kann keine beliebigen Aktionen simulieren. Ein externer Befehl wie `git` kennt diesen PowerShell-Parameter nicht automatisch. Packe die Änderung in einen eigenen `ShouldProcess`-Block, wenn du sie in einem Skript absichern willst.
+:::
+
+[Microsoft Learn: Everything about ShouldProcess](https://learn.microsoft.com/powershell/scripting/learn/deep-dives/everything-about-shouldprocess)

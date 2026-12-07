@@ -1,38 +1,11 @@
 ---
-title: Starte Hier
-description: Eine Übersicht über Evil-Docs.
-tableOfContents: false
-next: false
+title: Evil-Docs · IT-Werkstatt
+description: Praxisnahe Unterrichtsmaterialien für Anwendungsentwicklung und Systemintegration.
+template: splash
 hero:
-  title: Evil-Docs
-  tagline:
-    Guides, Ressourcen und Referenzen rund um Anwendungsentwicklung,
-    Systemintegration und andere IT-Themen.
-  actions:
-    - text: Los Geht's!
-      icon: rocket
-      link: start/start/
-      variant: primary
-    - text: Lerne mehr über Astro-Starlight
-      icon: right-arrow
-      link: https://starlight.astro.build/
+  title: IT lernt man beim Machen.
 ---
 
-import { CardGrid, Card } from "@astrojs/starlight/components";
+import DocsIndex from "/src/components/DocsIndex.astro";
 
-<CardGrid>
-  <Card title="Mithelfen" icon="star">
-    Hier könnte [Ihr Kurs](start/contribution/) stehen! Jede Seite ist eine
-    einfache Markdown Datei in einer übersichtlichen Ordnerstruktur.
-  </Card>
-  <Card title="Fragen und Feedback" icon="comment">
-    Du hast eine Frage zu einem Beispiel oder einen Vorschlag für eine Übung?
-    [Schreib uns auf GitHub](https://github.com/EvilWeasel/docs/issues).
-  </Card>
-  <Card title="Moderne Webapps mit AstroJS?" icon="rocket">
-    Lerne, wie man mit [AstroJS](astro/einleitung/) moderne und schnelle
-    Webseiten baut. Statisches HTML? Serverseitiges Rendering? Oder doch lieber
-    Clientseitiges Rendering? CMS? UI-Framework-Integrationen? Astro ist all
-    das, und noch mehr!
-  </Card>
-</CardGrid>
+<DocsIndex />

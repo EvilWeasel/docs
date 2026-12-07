@@ -1,14 +1,33 @@
 ---
 title: Sequenzdiagramm
 template: doc
-description: Eine Übersicht über den Syntax und Nutzen von Sequenzdiagrammen.
+description: Eine Übersicht über den Notation und Nutzen von Sequenzdiagrammen.
 sidebar:
   order: 4
 ---
 
 Sequenzdiagramme zeigen, wie Objekte in einem System oder Klassen in unserem Code miteinander interagieren. Diese Interaktionen werden in der Reihenfolge dargestellt, in der sie stattfinden.
 
-Mit anderen Worten zeigen sie eine geordnete Abfolge von Ereignissen und wie ihre Akteure miteinander interagieren.
+Mit anderen Worten zeigen sie eine geordnete Abfolge von Nachrichten. Die Lebenslinien stehen für beteiligte Rollen bzw. Instanzen, nicht für den statischen Aufbau von Klassen.
+
+## Fallbeispiel: Mina klickt auf „Reservieren“
+
+![Mina ruft das Portal auf. Der Buchungsdienst liefert entweder die Reservierungsnummer oder eine Belegt-Antwort.](../assets/uml-loan/sequence.svg)
+
+| Reihenfolge | Sender → Empfänger | Nachricht |
+| --- | --- | --- |
+| 1 | Mina → Ausleihportal | `reservieren(L-17)` |
+| 2 | Ausleihportal → Buchungsdienst | `reservierungAnlegen(L-17, Mina)` |
+| 3a | Buchungsdienst → Ausleihportal | `Bestätigt(R-42)` |
+| 3b | Buchungsdienst → Ausleihportal | `Belegt` |
+| 4 | Ausleihportal → Mina | Bestätigung mit Nummer oder Hinweis auf Alternative |
+
+Zeichne 3a und 3b als zwei Operanden eines `alt`-Fragments. Das Portal wählt anhand der Antwort genau seinen passenden Ausgang. Eine Idee für den Test: Gib zwei Anfragen für L-17 fast gleichzeitig ein. Außerhalb des Diagramms musst du dafür sorgen, dass die Reservierung atomar angelegt wird; im Erfolgsfall erhält nur eine Anfrage eine Nummer.
+
+[Übung: Benachrichtigung ohne Warten](../sequence-diagram-svg/) · [Weiter: Zustände des Laptops](../state-machine-diagram-docs/)
+
+## Schritt für Schritt am Geldautomaten
+
 
 ## Verwendungszweck
 
@@ -32,13 +51,13 @@ Für unser Beispiel können wir daher die folgenden Objekte/Klassen als unsere S
 - Bankserver
 - Konto
 
-Beachte, dass die Person nicht Teil des Geldautomat-Systems ist, sondern ein **Akteur**, der auf unser System einwirkt. Akteure befinden sich immer außerhalb des Systems.
+Beachte, dass die Person nicht Teil des Geldautomat-Systems ist, sondern ein **Akteur**, der auf unser System einwirkt. Diese Rolle ist außerhalb des hier betrachteten Systems Geldautomat.
 
 ## Wie man ein Sequenzdiagramm erstellt
 
 ![sequence-diagram-1](../assets/sequence/sequence-diagram-1.png)
 
-Wie im Bild oben zu sehen ist, werden Akteure immer als Strichmännchen dargestellt, während Objekte einfach rechteckig sind.
+Im Bild verwenden wir das übliche Strichmännchen für die externe Rolle. Die anderen Teilnehmer haben einen Kopf als Rechteck.
 
 Nun können wir unsere Objekte (Geldautomat, Bankserver, Bankkonto) und unseren Akteur (Kunde) einfügen.
 
@@ -46,13 +65,13 @@ Nun können wir unsere Objekte (Geldautomat, Bankserver, Bankkonto) und unseren 
 
 ### Lebenslinien
 
-Lebenslinien sind vertikale gestrichelte Linien, die uns die Lebensdauer unserer Objekte zeigen. Denke daran, dass in Code unsere Objekte in dieser Sequenz auch Objekte in unserer Programmiersprache sind und auch eine Lebensdauer haben. Innerhalb von Programmiersprachen, wird die Lebensdauer maßgeblich durch den Scope, indem die Variable deklariert wurde, definiert.
+Lebenslinien sind vertikale gestrichelte Linien: Du liest die Ereignisse auf derselben Lebenslinie von oben nach unten. Die dargestellte Interaktion ist nicht automatisch die gesamte Lebensdauer eines Objekts im Programm.
 
 ![sequence-diagram-3](../assets/sequence/sequence-diagram-3.png)
 
-Wenn wir die Lebenslinie entlanggehen, vergeht die Zeit. Bis das Objekt/der Akteur am Ende seiner Lebensdauer ist, wo es am **X** "entsorgt" wird.
+Ein **X** markiert ein ausdrückliches Ende der Lebenslinie (Zerstörung). Es ist kein Pflichtsymbol am unteren Rand jedes Diagramms.
 
-Lassen Sie uns nun die Lebenslinien aller unserer Objekte und Akteure zeichnen.
+Zeichne jetzt die Lebenslinien aller beteiligten Instanzen und Rollen.
 
 ![sequence-diagram-4](../assets/sequence/sequence-diagram-4.png)
 

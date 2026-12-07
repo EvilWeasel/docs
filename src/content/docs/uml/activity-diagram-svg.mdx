@@ -1,9 +1,20 @@
 ---
-title: Aktivitätsdiagramm Whiteboard
+title: "Übung: Aktivitäten"
 template: doc
-description: Eine Übersicht über den Syntax und Nutzen von Aktivitätsdiagrammen.
+description: Eine Übersicht über den Notation und Nutzen von Aktivitätsdiagrammen.
 sidebar:
   order: 3
 ---
 
-<div style="width: 100%; height: 480px; margin: 10px; position: relative;"><iframe allowfullscreen frameborder="0" style="width:100%; height:480px" src="https://lucid.app/documents/embedded/f43d04d7-6b2b-4fe5-a825-29d88055fe80" id="UA-s0gBrxGQ6"></iframe></div>
+## Abbruch und Konkurrenz modellieren
+
+Mina sieht L-17 als frei. Bevor sie bestätigt, reserviert eine andere Person genau dieses Gerät. Zusätzlich darf Mina vor dem Speichern abbrechen.
+
+**Dein Auftrag:** Zeichne Entscheidungsstellen für Bestätigung und Speicherergebnis. Spiele „abbrechen“, „erfolgreich“ und „inzwischen belegt“ jeweils durch. Nutze Papier oder das Whiteboard deiner Wahl.
+
+<details>
+  <summary>Lösung zum Abgleich</summary>
+  <p>Beim Abbruch wird gar nicht gespeichert. Bei Bestätigung erstellt der Dienst die Reservierung atomar oder meldet den Konflikt. Die App zeigt nur im Erfolgsfall eine Reservierungsnummer. Ein Join wäre hier falsch: Die Alternativen laufen nicht gleichzeitig.</p>
+</details>
+
+[Zur Erklärung](../activity-diagram-docs/) · [Ursprüngliches Lucid-Whiteboard öffnen](https://lucid.app/documents/embedded/f43d04d7-6b2b-4fe5-a825-29d88055fe80)

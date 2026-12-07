@@ -1,9 +1,20 @@
 ---
-title: Zustandsdiagramm Whiteboard
+title: "Übung: Zustände"
 template: doc
-description: Eine Übersicht über den Syntax und Nutzen von Zustandsdiagrammen.
+description: Eine Übersicht über den Notation und Nutzen von Zustandsdiagrammen.
 sidebar:
   order: 5
 ---
 
-<div style="width: 100%; height: 480px; margin: 10px; position: relative;"><iframe allowfullscreen frameborder="0" style="width:100%; height:480px" src="https://lucid.app/documents/embedded/9c41503b-4775-4ebf-a69c-2370a35e405e" id="hC-sEV7k4g1W"></iframe></div>
+## Defekt nach der Rückgabe
+
+Bei einer Rückgabe kann die Kursleitung einen Defekt feststellen. Ein defektes Gerät darf nicht wieder reserviert werden.
+
+**Dein Auftrag:** Erweitere das Zustandsdiagramm für L-17. Benenne das Ereignis, die Bedingungen und einen Weg, wie das Gerät wieder ausgeliehen werden kann. Nutze Papier oder das Whiteboard deiner Wahl.
+
+<details>
+  <summary>Lösung zum Abgleich</summary>
+  <p>Zwei Kanten können dasselbe Ereignis „rückgabe“ haben: mit [intakt] nach Verfügbar, mit [defekt] nach Gesperrt. „reparaturBestätigt“ führt von Gesperrt nach Verfügbar. Aus Gesperrt gibt es keine Kante für „reservieren“.</p>
+</details>
+
+[Zur Erklärung](../state-machine-diagram-docs/) · [Ursprüngliches Lucid-Whiteboard öffnen](https://lucid.app/documents/embedded/9c41503b-4775-4ebf-a69c-2370a35e405e)

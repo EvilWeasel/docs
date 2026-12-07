@@ -1,9 +1,38 @@
 ---
 title: Zustandsdiagramm
 template: doc
-description: Eine Übersicht über den Syntax und Nutzen von Zustandsdiagrammen.
+description: Eine Übersicht über den Notation und Nutzen von Zustandsdiagrammen.
 sidebar:
   order: 5
 ---
 
-todo
+import Quiz from '/src/components/Quiz.astro'
+
+## Was darf L-17 gerade tun?
+
+Ein Zustandsdiagramm verfolgt **ein Ding über mehrere Ereignisse hinweg**, hier einen Laptop. Der Zustand entscheidet, ob ein Ereignis einen Übergang auslösen kann. „Ausgeliehen“ ist ein Zustand; „Laptop ausgeben“ ist ein Ereignis bzw. die fachliche Aktion, die den Übergang anstößt.
+
+![L-17 beginnt verfügbar, wird reserviert und bei gültiger Reservierung ausgegeben. Storno oder Rückgabe führen zum verfügbaren Zustand zurück.](../assets/uml-loan/state.svg)
+
+Für eine Transition kannst du `Ereignis [Bedingung] / Effekt` notieren:
+
+| Aktueller Zustand | Transition | Nächster Zustand |
+| --- | --- | --- |
+| Verfügbar | `reservieren / Reservierung anlegen` | Reserviert |
+| Reserviert | `ausgeben [Reservierung gültig] / Ausgabe buchen` | Ausgeliehen |
+| Reserviert | `stornieren / Reservierung schließen` | Verfügbar |
+| Ausgeliehen | `rückgabe / Rückgabe buchen` | Verfügbar |
+
+**Lies die Bedingung genau:** Ein Ausgabeversuch bei ungültiger Reservierung führt nicht zur Ausgabe. In diesem Modell ist Ablauf der Frist noch kein eigenes Ereignis. Möchtest du automatisch freigeben, füge eine explizite Transition hinzu, zum Beispiel `FristAbgelaufen / Reservierung schließen` von **Reserviert** nach **Verfügbar**.
+
+### Von der Skizze zum Test
+
+Starte mit L-17 in **Verfügbar**. Spiele `reservieren → stornieren → ausgeben` durch. Nach dem Storno ist L-17 wieder **Verfügbar**, und `ausgeben` ist aus diesem Zustand nicht definiert. Ein Test sollte also prüfen, dass **keine** Ausgabe gebucht wird und der Zustand unverändert ist.
+
+<Quiz question="Ein ausgegebener Laptop wird zurückgebracht. Welche Aussage passt zum Modell?" options={[
+  { text: 'Die Rückgabe führt vom Zustand Ausgeliehen nach Verfügbar.', feedback: 'Rückgabe ist das Ereignis; Verfügbar der neue Zustand.', correct: true },
+  { text: 'Rückgabe ist der neue Zustand.', feedback: 'Der Zustand sagt, was nach dem Ereignis gilt. Rückgabe bezeichnet hier das Ereignis.' },
+  { text: 'Das Zustandsdiagramm endet nach jeder Rückgabe.', feedback: 'Das Gerät kann wieder reserviert werden. Deshalb führt die Kante zurück.' }
+]} />
+
+[Übung: Defekt nach Rückgabe](../state-machine-diagram-svg/) · [Zurück: Ablauf statt Lebenszyklus](../activity-diagram-docs/)

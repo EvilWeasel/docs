@@ -1,11 +1,20 @@
 ---
-title: Sequenzdiagramm Whiteboard
+title: "Übung: Nachrichten"
 template: doc
-description: Eine Übersicht über den Syntax und Nutzen von Sequenzdiagrammen.
+description: Eine Übersicht über den Notation und Nutzen von Sequenzdiagrammen.
 sidebar:
   order: 4
 ---
 
-Obacht: Beim Bespiel "Buchungsverwaltung" sollte der Nachricht, welche die Rechnung erstellt eine Asynchrone Nachricht (offener Pfeil) sein!
+## Benachrichtigen ohne zu warten
 
-<div style="width: 100%; height: 480px; margin: 10px; position: relative;"><iframe allowfullscreen frameborder="0" style="width:100%; height:480px" src="https://lucid.app/documents/embedded/30036fb7-5c7f-4598-b734-72aaf16979b0" id="PB-sTko3Ii6f"></iframe></div>
+Eine Reservierung ist erfolgreich, aber der Benachrichtigungsdienst ist gerade langsam. Mina soll die Buchungsnummer trotzdem sofort sehen.
+
+**Dein Auftrag:** Zeichne Portal, Reservierungsdienst und Benachrichtigungsdienst. Zeige, wann die Nummer feststeht, und welche Nachricht asynchron ist. Nutze Papier oder das Whiteboard deiner Wahl.
+
+<details>
+  <summary>Lösung zum Abgleich</summary>
+  <p>Erst der Reservierungsdienst bestätigt die gespeicherte Reservierung. Danach kann das Portal eine asynchrone Benachrichtigung beauftragen und die Nummer anzeigen, ohne deren Zustellung abzuwarten. Ein offener Pfeil kennzeichnet hier die asynchrone Nachricht; die gestrichelte Antwort des Reservierungsdienstes hat eine andere Bedeutung.</p>
+</details>
+
+[Zur Erklärung](../sequence-diagram-docs/) · [Ursprüngliches Lucid-Whiteboard öffnen](https://lucid.app/documents/embedded/30036fb7-5c7f-4598-b734-72aaf16979b0)

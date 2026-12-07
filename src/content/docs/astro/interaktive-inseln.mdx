@@ -1,24 +1,54 @@
 ---
 title: Interaktive Inseln
-description: Interaktive Komponenten auf einer statischen HTML-Seite
+description: Wann Astro UI-Code an den Browser schickt und wie du das mit einem kleinen Experiment überprüfst.
 sidebar:
   order: 4
 ---
 
-**Astro-Inseln**, oder auch *Astro-Islands* oder *Komponenteninseln*, bezeichnet eine **interaktive UI-Komponente auf einer ansonsten statischen HTML-Seite**. Das heißt wir können eine extrem schnelle Seite haben, welche kleine Inseln an Interaktivität bietet, welche dann vielleicht ein wenig langsamer nachladen.
-Kuchen bekommen und Kuchen essen in einem.
-
-Als Erinnerung:
-
-- Static HTML: Eine einfache HTML-Komponente, mit CSS-Styles und einfacher JavaScript-Funktionalität.
-- Interaktive Inseln: Eine Komponente, deren Code auf dem Client ausgeführt werden kann.
-
-### Insel Erstellen
-
-Eine Insel kann nur mit einem der duzenten UI-Frameworks erstellt werden, welche Astro unterstützt. Eine Liste mit offiziell unterstützten Frameworks findest du unter [Framework Components | Docs](https://docs.astro.build/en/guides/framework-components/).
-
 import IslandsArchitecture from '/src/components/IslandsArchitecture.astro';
+import Quiz from '/src/components/Quiz.astro';
+
+Die Navigation, der Text und ein Link funktionieren bereits als HTML. Für einen Filter, dessen Zustand direkt auf Klick reagieren soll, brauchst du Code im Browser. Astro lässt dich **für jede Komponente einzeln** entscheiden, ob und wann dieser Code geladen wird.
 
 <IslandsArchitecture />
 
-Eine genaue Anleitung zur Nutzung von Astro-Inseln findest du [hier](https://docs.astro.build/de/guides/framework-components/).
+## Die richtige Direktive auswählen
+
+| Situation | Wahl | Was der Browser bekommt |
+| --- | --- | --- |
+| Inhaltskarte oder normaler Link | ohne `client:` | Gerendertes HTML; kein Framework-JavaScript für die Karte |
+| Das sichtbare Suchfeld muss sofort reagieren | `client:load` | HTML plus früh geladenen Komponenten-Code |
+| Nützliche, aber gerade nicht dringende Interaktion | `client:idle` | HTML sofort; Hydration später |
+| Ein Diagramm weiter unten im Artikel | `client:visible` | HTML sofort; Hydration, wenn die Komponente sichtbar wird |
+
+**Hydration** heißt hier: Die schon gerenderte Oberfläche wird mit ihrem Zustand und den Event-Handlern verbunden. JavaScript für eigenes Verhalten ist nicht verboten. Ein kleiner nativer `<details>`-Block braucht nur oft schlicht keine Insel.
+
+## Mini-Lab: Ein Button und zwei Zustände
+
+Wenn du Astro mit React eingerichtet hast, leg diese Datei unter `src/components/Counter.tsx` an:
+
+```tsx
+import { useState } from 'react';
+
+export default function Counter() {
+  const [count, setCount] = useState(0);
+  return (
+    <button type="button" onClick={() => setCount(count + 1)}>
+      Klicks: {count}
+    </button>
+  );
+}
+```
+
+Importiere ihn in einer `.astro`-Seite als `import Counter from '../components/Counter';` und rendere erst `<Counter />`. Du solltest den Button sehen. Klicks ändern die Zahl noch nicht. Ergänze danach `<Counter client:load />` statt des ersten Aufrufs. Lade neu und prüf, ob der Zähler reagiert. Unter **Network → JS** kannst du den Unterschied sehen; der genaue Dateiname ist vom Build abhängig.
+
+<Quiz
+  question="Eine Grafik steht ziemlich weit unten. Eine kurze Zusammenfassung soll schon ohne JavaScript lesbar sein. Welche Wahl passt?"
+  options={[
+    { text: 'Die Zusammenfassung hinter eine client:only-Komponente legen.', feedback: 'Dann fehlt der servergerenderte Inhalt dieser Komponente. Hier wollen wir die Zusammenfassung sofort zeigen.' },
+    { text: 'Die Zusammenfassung als HTML rendern und nur die Diagramm-Komponente mit client:visible hydratisieren.', feedback: 'Genau. Der Text ist schon da, und der interaktive Teil lädt erst in der Nähe des sichtbaren Bereichs.', correct: true },
+    { text: 'Die komplette Seite in einem Framework mit client:load laden.', feedback: 'Der Browser müsste unnötig früh mehr Code herunterladen. Die Interaktion steckt nur in einem Teil der Seite.' },
+  ]}
+/>
+
+[Astro-Referenz zu den Client-Direktiven](https://docs.astro.build/en/reference/directives-reference/#client-directives)

@@ -1,19 +1,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
+import { firewall, gitObjects } from "./lesson-diagrams.mjs";
+
 const dest = new URL("../public/diagrams/", import.meta.url);
 const diagrams = [
-  {
-    id: "firewall-flow",
-    name: "Wie eine Firewall entscheidet",
-    description: "Eine Anfrage durchläuft die Firewall. Eine erlaubte Verbindung erreicht den Dienst, eine nicht erlaubte wird blockiert.",
-    nodes: [
-      [28, 148, 183, 92, "Anfrage", "z. B. TCP :443", "blue"],
-      [294, 148, 192, 92, "Firewall", "Regeln prüfen", "violet"],
-      [568, 62, 184, 92, "Dienst", "Erlaubt", "green"],
-      [568, 237, 184, 92, "Blockiert", "Standardregel", "red"],
-    ],
-    arrows: [[212,194,284,194],[487,174,558,114],[487,215,558,282]],
-  },
+  firewall,
+  gitObjects,
   {
     id: "image-size",
     name: "Datenmenge eines Scans",
@@ -56,7 +48,7 @@ function scene(diagram) {
       label(heading.x,heading.y,(diagram.size?.width ?? size.width)-56,diagram.name,diagram.headingSize ?? 30),
       ...diagram.nodes.flatMap(([x,y,w,h,title,sub,color]) => [
         shape("rectangle",x,y,w,h,{backgroundColor:palette[color][0],strokeColor:palette[color][1],roundness:{type:3}}),
-        label(x+8,y+18,w-16,title,23,true),label(x+8,y+52,w-16,sub,17,true),
+        label(x+8,y+18,w-16,title,diagram.nodeTitleSize ?? 23,true),label(x+8,y+52,w-16,sub,diagram.nodeSubSize ?? 17,true),
       ]),
       ...diagram.arrows.map(([x,y,tx,ty]) => shape("arrow",x,y,tx-x,Math.abs(ty-y),{
         points:[[0,0],[tx-x,ty-y]], lastCommittedPoint:null, startBinding:null,
@@ -69,13 +61,8 @@ function scene(diagram) {
   };
 }
 function compact(d) {
+  if (d.compact) return d.compact;
   const box = (index,x,y,w,h) => [x,y,w,h,...d.nodes[index].slice(4)];
-  if (d.id === "firewall-flow") return {
-    ...d, size:{width:360,height:370}, headingSize:19,
-    nodes:[box(0, 94, 58, 172, 80),box(1,94,163,172,80),
-      box(2,15,279,154,75),box(3,191,279,154,75)],
-    arrows:[[180,139,180,158],[152,244,93,273],[208,244,268,273]],
-  };
   return {
     ...d, size:{width:360,height:370}, headingSize:19,
     nodes:[box(0,88,58,184,80),box(1,88,163,184,80),box(2,88,268,184,80)],
@@ -91,7 +78,7 @@ function svg(d) {
 <path fill="#f8fafc" d="M0 0h${width}v${height}H0z"/><path fill="url(#dots)" opacity=".8" d="M0 0h${width}v${height}H0z"/>
 <g font-family="system-ui, sans-serif" fill="#25354e">
 <text x="${heading.x}" y="${heading.y+25}" font-size="${d.headingSize ?? 29}" font-weight="700">${xml(d.name)}</text>
-${d.nodes.map(([x,y,w,h,title,sub,color]) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="15" fill="${palette[color][0]}" stroke="${palette[color][1]}" stroke-width="1.5"/><text x="${x+w/2}" y="${y+38}" text-anchor="middle" font-size="23" font-weight="650">${xml(title)}</text><text x="${x+w/2}" y="${y+66}" text-anchor="middle" font-size="17">${xml(sub)}</text></g>`).join("\n")}
+${d.nodes.map(([x,y,w,h,title,sub,color]) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="15" fill="${palette[color][0]}" stroke="${palette[color][1]}" stroke-width="1.5"/><text x="${x+w/2}" y="${y+38}" text-anchor="middle" font-size="${d.nodeTitleSize ?? 23}" font-weight="650">${xml(title)}</text><text x="${x+w/2}" y="${y+66}" text-anchor="middle" font-size="${d.nodeSubSize ?? 17}">${xml(sub)}</text></g>`).join("\n")}
 ${d.arrows.map(([x,y,tx,ty])=>`<path d="M${x} ${y}L${tx} ${ty}" fill="none" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)"/>`).join("\n")}
 ${(d.annotations??[]).map(([x,y,value])=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="13">${xml(value)}</text>`).join("\n")}
 </g></svg>\n`;

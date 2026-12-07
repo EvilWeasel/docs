@@ -1,135 +1,62 @@
 ---
-title: Arbeiten mit dem Dateisystem
-description: Wie man sich mit Powershell im Dateisystem zurechtfindet und wie man es manipuliert.
+title: "Dateien und Ordner mit PowerShell"
+description: "Im eigenen Übungsordner nach Dateien suchen, sie lesen, kopieren, verschieben und den Unterschied zwischen LiteralPath und Path kennenlernen."
 sidebar:
   order: 7
 ---
 
-Die Arbeit mit dem Dateisystem in PowerShell beginnt mit der Navigation durch die Ordnerstruktur. Die Cmdlets `Get-ChildItem` und `Set-Location` sind hierbei besonders nützlich.
+Du hast einen Ordner mit Logdateien und sollst nur die aktuellen Textdateien einsammeln. Bevor du irgendwas verschiebst, lass dir anzeigen, **welche Dateien** dein Befehl überhaupt trifft. Mit PowerShell kannst du dabei bis zum letzten Schritt mit Dateiobjekten arbeiten.
 
-Das Cmdlet `Get-ChildItem` gibt eine Liste aller Dateien und Ordner im aktuellen Verzeichnis zurück.
+## Einen neutralen Übungsordner anlegen
 
-```powershell
-Get-ChildItem C:\Windows
-ls # Linux-Equivalent; Beliebtes Alias unter Powershell
-```
-
-Das Cmdlet `Set-Location` ändert das aktuelle Arbeitsverzeichnis der Shell.
+Läuft mit PowerShell 7 auf Windows, Linux und macOS. Kopiere die Blöcke in dieselbe Session.
 
 ```powershell
-Set-Location C:\Windows\System32
-cd # Linux-Equivalent; Beliebtes Alias unter Powershell
+$lab = (New-Item -ItemType Directory -Path (
+    Join-Path ([IO.Path]::GetTempPath()) "ps-files-$([guid]::NewGuid())"
+)).FullName
+
+$archive = (New-Item -ItemType Directory -Path (Join-Path $lab 'Archiv')).FullName
+$firstLog = Join-Path $lab 'labor[1].log'
+'Verbindung hergestellt' | Set-Content -LiteralPath $firstLog
+'Port nicht erreichbar' | Set-Content -LiteralPath (Join-Path $lab 'labor[2].log')
+'Vorbereitung für den Unterricht' | Set-Content -LiteralPath (Join-Path $lab 'notiz.txt')
 ```
 
-## Dateien und Ordner
+Der Zusatz `[1]` ist Absicht: Eckige Klammern können in PowerShells Suchmustern eine besondere Bedeutung haben.
 
-PowerShell bietet verschiedene Cmdlets zum Kopieren, Verschieben und Umbenennen von Dateien und Ordnern. Hier folgen einige Beispiele.
-
-### Kopieren
+## Ein Muster auswählen, einen konkreten Pfad anfassen
 
 ```powershell
-Copy-Item $HOME\example.txt C:\Temp
+Get-ChildItem -LiteralPath $lab -File -Filter '*.log' |
+    Sort-Object Name |
+    Select-Object Name, Length
+
+Get-Content -LiteralPath $firstLog
 ```
 
-### Verschieben
+Die Tabelle enthält `labor[1].log` und `labor[2].log`, nicht `notiz.txt` und nicht den Ordner `Archiv`. `Length` ist **Bytes**. `-Filter` wählt hier nach Dateimuster; `-LiteralPath` behandelt dagegen den konkreten Eingabepfad als Zeichenfolge, auch wenn er eckige Klammern enthält. Für komplexere Muster in **Dateiinhalten** gibt es [Pattern-Matching](../pattern-matching/).
+
+## Kopieren, anfügen, umbenennen
 
 ```powershell
-Move-Item $HOME\example.txt $HOME\Test\example.txt
+$copy = Join-Path $archive 'labor-kopie.log'
+
+Copy-Item -LiteralPath $firstLog -Destination $copy
+Add-Content -LiteralPath $copy -Value 'Notiz zu diesem Test'
+Rename-Item -LiteralPath $copy -NewName 'labor-archiv.log'
+
+$renamed = Join-Path $archive 'labor-archiv.log'
+(Get-Content -LiteralPath $renamed).Count
+(Get-Content -LiteralPath $firstLog).Count
 ```
 
-### Umbenennen
+Erwartet: **2** Zeilen im Archiv und **1** im Original. `Add-Content` ergänzt eine Datei; `Set-Content` ersetzt ihren gesamten Inhalt. `Rename-Item -NewName` erwartet einen **Namen**. Wenn du gleichzeitig das Verzeichnis wechseln willst, nimm `Move-Item -Destination`.
 
-```powershell
-Rename-Item .\example.txt .\new-example.txt
-```
+## Dein Auftrag
 
-### Suchen
+Erzeuge mit der zweiten Logdatei ein eigenes Beispiel für `Move-Item`. Sag vor dem Aufruf voraus, wo die Datei anschließend liegt. Prüfe mit zweimal `Test-Path -LiteralPath`, dass nur der Zielpfad übrig ist. Du kannst im [WhatIf-Labor](../whatif/) zuerst den Vorschau-Modus ausprobieren.
 
-PowerShell bietet das Cmdlet `Get-ChildItem` auch zum Suchen von Dateien und Ordnern anhand von Suchmustern. Siehe [PowerShell - RegEx und Pattern-Matching](../pattern-matching/)
+## Windows: Dateien sind nicht der einzige Provider
 
-```powershell
-Get-ChildItem $HOME -Recurse -Filter "example*"
-```
-
-### Erstellen
-
-```powershell
-New-Item -ItemType File -Path $HOME\example.txt
-```
-
-```powershell
-New-Item -ItemType Directory -Path $HOME\\neuer_ordner
-```
-
-### Löschen
-
-```powershell
-Remove-Item $HOME\\example.txt
-```
-
-```powershell
-Remove-Item $HOME\\\\neuer_ordner -Recurse
-```
-
-## Lesen und Schreiben von Dateien
-
-Das Lesen und Schreiben von Dateien ist ein weiterer wichtiger Aspekt der Arbeit mit dem Dateisystem in PowerShell. PowerShell bietet hierfür die Cmdlets `Get-Content`, `Add-Content` und `Set-Content`.
-
-### Lesen des Inhalts einer Datei
-
-```powershell
-Get-Content $HOME\example.txt
-```
-
-### Schreiben in eine Datei
-
-```powershell
-Set-Content $HOME\example.txt "This is the new content"
-```
-
-### Hinzufügen von neuem Inhalt zu einer Datei
-
-```powershell
-Add-Content $HOME\example.txt "This is the additional content"
-```
-
-## Datei- und Ordner-Berechtigungen
-
-In PowerShell kann man die Berechtigungen von Dateien und Ordnern mithilfe des Cmdlets `Get-Acl` überprüfen und mit dem Cmdlet `Set-Acl` ändern.
-
-### Überprüfen der Berechtigungen einer Datei
-
-```powershell
-Get-Acl $HOME\example.txt
-```
-
-### Ändern der Berechtigungen einer Datei
-
-```powershell
-$rule = New-Object System.Security.AccessControl.FileSystemAccessRule("User1","ReadAndExecute","Allow")
-$acl = Get-Acl $HOME\example.txt
-$acl.SetAccessRule($rule)
-Set-Acl C:\\Temp\\example.txt $acl
-```
-
-## File System Providers
-
-PowerShell bietet sogenannte "File System Providers", die es ermöglichen, auf andere Dateisysteme als das lokale Dateisystem zuzugreifen. Ein Beispiel hierfür ist das Cmdlet `New-PSDrive`, mit dem man eine Verbindung zu einem Netzwerklaufwerk herstellen kann.
-
-Ein Beispiel für das Herstellen einer Verbindung zu einem Netzwerklaufwerk:
-
-```powershell
-New-PSDrive -Name "N" -PSProvider FileSystem -Root "\\\\Server\\Share"
-```
-
-Ein weiteres Beispiel für einen File System Provider ist der Registry Provider, mit dem man auf die Windows-Registrierung zugreifen kann. Ein Beispiel hierfür ist das Cmdlet `Set-ItemProperty`, mit dem man den Wert eines Registry-Eintrags ändern kann.
-
-```powershell
-Set-ItemProperty -Path "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced" -Name "Hidden" -Value 1
-```
-
-Es gibt außerdem den Certificate Provider, mit dem man auf Zertifikate im Zertifikatspeicher zugreifen kann. Ein Beispiel hierfür ist das Cmdlet `Get-ChildItem`, mit dem man alle Zertifikate im Zertifikatspeicher anzeigen kann.
-
-```powershell
-Get-ChildItem Cert:\\\\CurrentUser\\\\My
-```
+Unter Windows kannst du mit `Get-Acl -LiteralPath $firstLog` den Eigentümer und die Zugriffsliste deiner Beispieldatei lesen. Ein Netzwerkpfad fängt mit zwei Backslashes an, z. B. `\\\\Server\\Share`. Die Präfixe `HKCU:` (Registry) und `Cert:` (Zertifikatsspeicher) sehen ähnlich wie Laufwerke aus, sind aber **andere Datenquellen**. Mit `Get-PSProvider` siehst du die Provider deiner aktuellen Umgebung.

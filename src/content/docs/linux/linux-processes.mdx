@@ -1,131 +1,59 @@
 ---
-title: Prozessverwaltung
-description: Prozesse starten, stoppen, im Hintergrund ausführen und was sind Prozesse eigentlich?
+title: Prozesse und Dienste
+description: Linux-Prozesse anhand von PID, Elternprozess und Kommando identifizieren, sauber beenden und Dienste zuordnen.
 sidebar:
   order: 11
 ---
 
-import { Tabs, TabItem, Code, LinkCard, CardGrid, Aside } from '@astrojs/starlight/components';
+Ein **Programm** ist die Datei auf der Platte. Ein **Prozess** ist eine laufende Instanz davon. Wenn du zwei Terminals öffnest, können zum Beispiel zwei Prozesse derselben Shell laufen. Die **PID** identifiziert eine Instanz, solange sie existiert. Nach dem Ende kann Linux die Nummer wiederverwenden.
 
-Das Management von Prozessen in einem Linux-System ist eine grundlegende Aufgabe für Systemadministratoren. 
-
-## Prozessüberwachung
-
-### ps
-
-Zeigt aktuell laufende Prozesse an, welche von der aktuellen Shell gestartet wurden.
+## Finden, nicht raten
 
 ```bash
-ps
+ps -eo pid,ppid,user,stat,ni,pcpu,comm --sort=-pcpu | head
 ```
 
-- `a` für **alle Prozesse**
-- `u` für **den User**
-- `x` für **den Command**
+`PPID` ist die PID des Elternprozesses. `STAT` zeigt einen Zustand: `R` steht für laufend oder bereit, `S` für unterbrechbaren Schlaf. `%CPU` in dieser `ps`-Ausgabe ist ein Durchschnitt über die bisherige Laufzeit des Prozesses, keine Live-Messung. Für einen laufenden Überblick nimm etwa `top` oder `htop`.
 
-Übergeben wir `aux` als Parameter, sehen wir alle Prozesse unseres Systems.
+### Lab: Einen eigenen Hintergrundprozess stoppen
+
+In deiner Bash:
 
 ```bash
-ps aux
+sleep 600 &
+lab_pid=$!
+ps -o pid,ppid,user,stat,comm -p "$lab_pid"
+jobs -l
+kill -TERM "$lab_pid"
+wait "$lab_pid"
+ps -p "$lab_pid"
 ```
 
-**htop**: Ein interaktives Tool zur Prozessüberwachung.
-
-```bash
-htop
-```
-
-## Prozesspriorität
-
-Wie unter Windows auch, hat in Linux jeder Prozess eine festgelegte Priorität. Diese Priorität, im Umgangston als "Niceness" bezeichnet, bestimmt, wie viel Rechenleistung dem Prozess zusteht. Die "Niceness" wird von -20 bis 19 definiert. Negative Werte können nur mit `root` Berechtigungen festgelegt werden.
-
-**Dabei gilt:** Je höher die "Niceness", desto niedriger die Priorität.
+`$!` ist die PID des gerade gestarteten Hintergrundjobs. `SIGTERM` gibt dem Prozess die Möglichkeit aufzuräumen. Ein von einem Signal beendeter Prozess kann einen von null verschiedenen Exit-Code liefern; bei diesem Experiment ist das erwartbar. `SIGKILL` (`kill -KILL`) kann ein Prozess nicht behandeln. Nutze das erst als letzten Schritt, wenn du weißt, welchen Prozess du triffst, und akzeptierst, dass er vorher nicht mehr aufräumt.
 
 :::tip
-
-Es hilft sich zu merken: Ein Prozess, welcher "nicht Nett" ist, also eine niedrige "Niceness" hat, der bekommt auch mehr Rechenzeit. Man könnte ihn auch als "gierig" bezeichnen.
-
+Ein Prozessname ist kein eindeutiger Schlüssel. Bevor du zu `pkill` greifst, schau mit `pgrep -a -x name`, welche Prozesse der exakte Name trifft. Beim Lab reicht die eine PID.
 :::
 
-### nice
-
-Startet einen Prozess mit einer festgelegten Priorität.
+### Priorität verändern
 
 ```bash
-nice -n 15 myscript.sh # Started myscript mit einer niedrigen Priorität - Netter Prozess
+nice -n 10 sleep 10 &
+ps -o pid,ni,comm -p "$!"
 ```
 
-### renice
+Der Nice-Wert geht gewöhnlich von `-20` bis `19`. Ein höherer Wert bedeutet unter CPU-Konkurrenz tendenziell weniger Rechenzeit für diesen normal geplanten Prozess. Er ist **kein CPU-Limit**. Mit `renice` änderst du den Wert eines laufenden Prozesses; ihn zu senken erfordert in der Regel passende Rechte.
 
-Ändert die Priorität eines laufenden Prozesses.
+## Wenn systemd den Prozess verwaltet
 
 ```bash
-renice -5 -p 1234
+systemctl status ssh.service
+systemctl show -p MainPID ssh.service
+journalctl -b -u ssh.service -n 20
 ```
 
-## Prozesssteuerung
+Verwalte einen von systemd gestarteten Dienst über seine Unit; sonst kann ein gekillter Prozess wegen der Restart-Policy sofort mit neuer PID zurückkommen. `systemctl stop` stoppt jetzt, `systemctl disable` entfernt die automatische Aktivierung beim Boot und stoppt für sich allein keine bereits laufende Unit. Bei SSH: An einer entfernten Maschine nicht den einzigen Administrationszugang als Experiment stoppen.
 
-### kill
+**Kurzcheck:** Eine Unit ist `disabled`, aber `active`. Ist das ein Fehler? Nein. Sie wurde zum Beispiel manuell gestartet; aktueller Laufzustand und Boot-Konfiguration sind zwei verschiedene Dinge.
 
-Sendet ein Signal an einen Prozess, um ihn zu beenden. Es gibt verschiedene Signale, darunter z.B. das `SIGKILL` Signal, welches das Betriebssystem anweist, den Prozess zu beenden.
-
-Eine Liste mit möglichen Signalen lässt sich mit `kill -L` anzeigen.
-
-```bash
-kill -9 1234
-```
-
-:::note
-
-`SIGKILL` beendet einen Prozess ohne wenn und aber durch das Betriebssystem. Meist ist es allerdings besser vorher ein `kill -15` zu versuchen. Das ist das `SIGTERM` Signal. Bei diesem Signal hat der Prozess die Möglichkeit zu reagieren und z.B. offene Dateistreams zu schließen.
-
-:::
-
-### pkill
-
-Beendet Prozesse basierend auf ihrem Namen. Praktisch, wenn man den zu beendenden Prozess eindeutig mit dem Namen identifizieren kann.
-
-`pkill` sendet standardmäßig das `SIGTERM` Signal.
-
-```bash
-pkill firefox
-```
-
-## Automatisierung von Aufgaben
-
-### crond
-
-Verwaltet geplante Aufgaben, die periodisch ausgeführt werden. `crond` ist das Equivalent des *Windows Task Scheduler*.
-
-```bash
-crontab -e
-```
-
-### systemd
-
-Ein System- und Dienstverwaltungsdaemon.
-
-```bash
-systemctl status myservice.service
-```
-
-<Aside type="tip" title="Hilfreiche Tipps">
-  Nutze `htop` für eine detaillierte und farbige Darstellung der Prozessauslastung deines Systems.
-</Aside>
-
-## Weiterführende Ressourcen
-
-<CardGrid>
-  <LinkCard
-    title="Crontab Guru"
-    description="Generiere Cron-Schedules mit einem praktischen GUI"
-    href="https://crontab.guru/"
-    target="_blank"
-  />
-  <LinkCard
-    title="How to Use Systemctl to Manage Systemd Services and Units"
-    description="Ein hilfreicher Artikel mit allem wichtigen zum Thema SystemD"
-    href="https://www.digitalocean.com/community/tutorials/how-to-use-systemctl-to-manage-systemd-services-and-units"
-    target="_blank"
-  />
-</CardGrid>
+Weiter: [Dienstlogs lesen](../linux-logging/) · [systemd-Handbuch: systemctl](https://www.freedesktop.org/software/systemd/man/latest/systemctl.html).

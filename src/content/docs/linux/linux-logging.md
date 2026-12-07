@@ -1,62 +1,49 @@
 ---
-title: Überwachung und Protokollierung in Linux
-description: Eine umfassende Übersicht über Überwachung und Protokollierung in Linux, einschließlich der Verwendung von syslog und auditd zur Überwachung von Systemereignissen und Sicherheitsvorfällen.
+title: Logs lesen und Vorfälle eingrenzen
+description: Ein reproduzierbarer Einstieg in Boot-, Dienst- und Anwendungslogs mit journalctl und logger.
 sidebar:
   order: 12
 ---
 
-Überwachung und Protokollierung sind wesentliche Bestandteile der Sicherheitskonzepte in Linux-Betriebssystemen. Dazu gehören, unter anderem, die Verwendung von `syslog` und `auditd` zur Überwachung von Systemereignissen und Sicherheitsvorfällen erklärt.
+„Der Dienst hat heute Morgen nicht gestartet.“ Dazu kannst du jetzt 5.000 Logzeilen lesen oder du filterst erst nach **Dienst, Boot und Uhrzeit**. Ich würde mit der zweiten Variante anfangen.
 
-## syslog
+## Welches Log ist überhaupt gemeint?
 
-`syslog` ist ein Systemprotokolldienst in Unix-ähnlichen Betriebssystemen, der zur Protokollierung von Systemereignissen und Nachrichten verwendet wird. Es bietet eine Ort für das Logging von Informationen, Warnungen, Fehlern und anderen Ereignissen, die auf einem Linux-System auftreten.
+- **systemd-journald** sammelt unter anderem Meldungen von Diensten, dem Kernel und Programmen. `journalctl` liest dieses Journal.
+- **Syslog** ist ein Standard für Logmeldungen; ein separater Dienst wie **rsyslog** kann sie filtern, in Dateien schreiben oder weiterleiten. Welche Dateien es gibt, entscheidet die Distribution bzw. ihre Konfiguration.
+- **Linux Audit** kann gezielt sicherheitsrelevante Ereignisse erfassen. `auditd` speichert Audit-Ereignisse; `ausearch` durchsucht sie. Welche Daten es gibt, hängt von den Regeln und der Aufbewahrung ab.
 
-### Syslog lesen
+## Die ersten drei Abfragen
 
-Lesen kann man das Syslog mit dem `journalctl` Tool:
+Die Unit heißt auf Ubuntu normalerweise `ssh.service`. Auf anderen Distributionen kann sie anders heißen.
 
-```shell
-journalctl
+```bash
+systemctl status ssh.service
+journalctl -b -u ssh.service -n 40 --no-pager
+journalctl -b -u ssh.service --since "today 08:00" --until "today 08:30"
 ```
 
-### Konfiguration von syslog
+`-b` beschränkt die Ausgabe auf den laufenden Boot, `-u` auf die Unit. Wenn der Rechner seit dem Vorfall neu gestartet wurde, hilft `journalctl --list-boots` und, wenn vorhanden, `journalctl -b -1 -u ssh.service`. Alternativ setzt du einen absoluten Zeitraum; die Zeitzone ist Teil deines Belegs. Bei fehlenden Leserechten nutze in deiner Lab-VM `sudo journalctl …`.
 
-Die Konfigurationsdatei für syslog befindet sich in der Regel unter `/etc/syslog.conf` oder `/etc/rsyslog.conf`, je nach der verwendeten syslog-Implementierung. In dieser Datei können verschiedene Logging-Optionen und -Einstellungen festgelegt werden, einschließlich der Definition von Logdateien und der Festlegung von Log-Leveln für unterschiedliche Ereignisse.
-
-### Verwendung von syslog
-
-Um eine Nachricht an das syslog-System zu senden, kann der Befehl `logger` verwendet werden. Zum Beispiel:
-
-```shell
-logger "Dies ist eine Testnachricht für syslog."
-```
-
-Diese Nachricht wird dann entsprechend den Konfigurationen in der syslog-Konfigurationsdatei protokolliert.
-
-## auditd
-
-`auditd` ist ein Dienst für die Überwachung und Protokollierung von Sicherheitsereignissen auf einem Linux-System. Es ermöglicht die Aufzeichnung von Systemaufrufen, Dateizugriffen, Netzwerkaktivitäten und anderen sicherheitsrelevanten Ereignissen für die spätere Analyse und Auswertung. Unter Ubuntu ist auditd nicht vorinstalliert.
-
-### Konfiguration von auditd
-
-Die Konfigurationsdatei für auditd befindet sich in der Regel unter `/etc/audit/auditd.conf`. Diese Datei enthält Einstellungen wie den Pfad zur Audit-Logdatei, den Speicherplatz für die Logdatei und andere allgemeine Konfigurationsoptionen.
-
-Zusätzlich können Regeln zur Überwachung bestimmter Ereignisse über die Datei `/etc/audit/audit.rules` definiert werden. Diese Regeln legen fest, welche Ereignisse überwacht und protokolliert werden sollen.
-
-### Verwendung von auditd
-
-Um auditd zu starten und zu stoppen oder den Status anzuzeigen, können die Befehle `service auditd start|stop|status` oder `systemctl start|stop|status auditd` verwendet werden, abhängig von der verwendeten Linux-Distribution.
-
-Um Audit-Logs anzuzeigen, kann der Befehl `ausearch` verwendet werden. Zum Beispiel:
-
-```shell
-ausearch -m USER_LOGIN
-```
-
-Dieser Befehl zeigt alle Logeinträge an, die sich auf Benutzeranmeldungen beziehen.
-
-:::note
-
-Die Verwendung von `syslog` und `auditd` ermöglicht es Administratoren, Sicherheitsvorfälle zu erkennen, zu untersuchen und darauf zu reagieren, um die Integrität und Sicherheit eines Linux-Systems zu gewährleisten.
-
+:::tip
+Starte mit den Kontextzeilen. Ein Filter auf `-p err` ist später nützlich, kann aber die Info-Meldung entfernen, die den eigentlichen Auslöser erklärt.
 :::
+
+## Labor: Eine bekannte Meldung wiederfinden
+
+Keine kaputte Maschine erforderlich. Schreib deine eigene Markierung ins Journal und suche nur nach dieser Quelle:
+
+```bash
+logger -t linux-lab -- "Probe A: Test vor Konfigurationsänderung"
+journalctl -b -t linux-lab --since "-10min" -o short-iso --no-pager
+```
+
+**Gegenprobe:** Ändere das Tag in deiner Abfrage in `linux-lab-falsch`. Du solltest die Meldung jetzt nicht sehen. Das ist Absicht: Leere Ausgabe heißt zunächst nur, dass für den gewählten Filter nichts gefunden wurde. Sie beweist nicht, dass die Maschine keine Logs schreibt.
+
+### Ein Befund, den jemand anders nachvollziehen kann
+
+Notiere die betroffene Unit, Datum und Zeitzone, die Abfrage und einen kurzen relevanten Ausschnitt. Bei echten Logdaten gehören Secrets, Tokens und unnötige personenbezogene Details vor dem Teilen raus. Du willst die Ursache dokumentieren, nicht das vollständige Journal irgendwo abkippen.
+
+Für Audit: `sudo ausearch -m USER_LOGIN -ts today` zeigt passende protokollierte Login-Ereignisse seit heute. Ohne Audit-Regel, passende Quelle und gespeicherte Daten darfst du aus einer leeren Ausgabe nicht auf „niemand hat sich angemeldet“ schließen.
+
+Weiter: [Prozesse und Dienste](../linux-processes/) · [Netzwerkdiagnose](../linux-networking/) · [systemd-Handbuch: journalctl](https://www.freedesktop.org/software/systemd/man/latest/journalctl.html).

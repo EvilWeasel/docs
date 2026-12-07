@@ -1,72 +1,70 @@
 ---
-title: Task-Scheduling mit Powershell
-description: Task-Scheduling mit Powershell
+title: "Windows-Aufgaben planen und prüfen"
+description: "Eine eigene Aufgabe im Windows Task Scheduler einrichten, manuell testen und sauber wieder entfernen."
 sidebar:
   order: 20
 ---
 
-Zunächst sollten sollte erwähnt werden, dass man es für den Task-Scheduler auch eine Grafische Benutzeroberfläche gibt. Wir wollen uns jedoch anschauen, wie wir das Automatisieren von Tasks mit PowerShell automatisieren können.
+Dein Skript läuft per Hand, aber soll auch morgen früh laufen, ohne dass jemand im Terminal sitzt. Bei der Aufgabenplanung reicht es nicht, nur eine Uhrzeit zu konfigurieren. **Welches Programm startet? In welchem Ordner? Als welcher Benutzer?** Genau an diesen drei Dingen scheitert häufig ein scheinbar korrekter Task.
 
-```powershell
-$Action = New-ScheduledTaskAction -Execute 'Powershell.exe' -Argument '-File C:\Beispiel\Pfad\MeinSkript.ps1'
-$Trigger = New-ScheduledTaskTrigger -Daily -At 9am
-$Settings = New-ScheduledTaskSettingsSet
-$Task = New-ScheduledTask -Action $Action -Trigger $Trigger -Settings $Settings
-$Task | Register-ScheduledTask -TaskName "MeinAutomatisierterTask"
+:::note
+Diese Übung ist für Windows. `ScheduledTasks` ist ein Windows-Modul. Verwende einen eigenen Testrechner und starte die Befehle in Windows PowerShell, sofern das Modul in deiner PowerShell-7-Umgebung nicht direkt verfügbar ist.
+:::
+
+## Ein kurzer Test, den du auch später prüfen kannst
+
+Speichere im aktuellen Verzeichnis eine Datei mit dem Namen `Write-TaskPing.ps1`. Das Skript braucht keinen Zugriff auf Server oder Freigaben.
+
+```powershell title="Write-TaskPing.ps1"
+$log = Join-Path $PSScriptRoot 'task-ping.log'
+Add-Content -LiteralPath $log -Value (Get-Date -Format o)
 ```
 
-Dieser Code erstellt einen neuen Task, der täglich um 9 Uhr morgens das Skript `MeinSkript.ps1` ausführt.
+`$PSScriptRoot` ist das Verzeichnis der Skriptdatei, auch wenn der Scheduler aus einem anderen Verzeichnis startet. Das Skript schreibt nur einen Zeitstempel neben sich. Starte es einmal von Hand und prüfe, ob die Datei entsteht.
 
-## Task-Scheduler-Trigger anpassen
+## Die Aufgabe registrieren und auslösen
 
-Du kannst den Trigger anpassen, um deine Anforderungen gerecht zu werden.
+```powershell
+$script = (Resolve-Path -LiteralPath './Write-TaskPing.ps1').Path
+$engine = (Get-Command powershell.exe).Source
+$taskName = "PowerShell-Lab-$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+$account = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 
-1. Täglich zu einer bestimmten Zeit:
-    
-    ```powershell
-    $Trigger = New-ScheduledTaskTrigger -Daily -At 2pm
-    ```
-    
-2. Wöchentlich an bestimmten Wochentagen:
-    
-    ```powershell
-    $Trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Wednesday, Friday -At 10am
-    ```
-    
-3. Einmalig zu einem bestimmten Datum und einer bestimmten Uhrzeit:
-    
-    ```powershell
-    $Trigger = New-ScheduledTaskTrigger -Once -At '2023-04-12T14:00:00'
-    ```
-    
+$action = New-ScheduledTaskAction -Execute $engine -Argument (
+    '-NoProfile -File "{0}"' -f $script
+)
+$trigger = New-ScheduledTaskTrigger -Daily -At ([datetime]::Today.AddHours(9))
+$principal = New-ScheduledTaskPrincipal -UserId $account -LogonType Interactive
 
-## Task Scheduler-Tasks verwalten
+$task = @{
+    TaskName  = $taskName
+    Action    = $action
+    Trigger   = $trigger
+    Principal = $principal
+}
+Register-ScheduledTask @task
+Start-ScheduledTask -TaskName $taskName
+```
 
-Das Hinzufügen, Ändern und Löschen von Tasks kann ebenfalls mit PowerShell-Skripten erledigt werden. Hier einige Beispiele:
+Der absolute Pfad und die Anführungszeichen in der Argumentliste sorgen dafür, dass auch ein Ordnername mit Leerzeichen funktioniert. Für diesen Test läuft die Aufgabe als dein angemeldeter Benutzer. Für unbeaufsichtigten Betrieb gehören Identität und Rechte zur fachlichen Entscheidung; eine interaktive Übungsaufgabe ist dafür nicht gedacht.
 
-1. Einen Task abrufen:
-    
-    ```powershell
-    $Task = Get-ScheduledTask -TaskName "MeinAutomatisierterTask"
-    ```
-    
-2. Einen Task deaktivieren:
-    
-    ```powershell
-    Disable-ScheduledTask -TaskName "MeinAutomatisierterTask"
-    ```
-    
-3. Einen Task aktivieren:
-    
-    ```powershell
-    Enable-ScheduledTask -TaskName "MeinAutomatisierterTask"
-    ```
-    
-4. Einen Task löschen:
-    
-    ```powershell
-    Unregister-ScheduledTask -TaskName "MeinAutomatisierterTask" -Confirm:$false
-    ```
-    
+## Erfolg oder nur „wurde losgeschickt“?
 
-PowerShell und der Task Scheduler sind mächtige Werkzeuge für SysAdmins, die Zeit sparen, indem du regelmäßige oder auch unregelmäßige Aufgaben automatisierst. Viel Erfolg bei der Automatisierung Ihrer täglichen Aufgaben!
+```powershell
+Get-ScheduledTask -TaskName $taskName | Select-Object TaskName, State
+Get-ScheduledTaskInfo -TaskName $taskName |
+    Select-Object LastRunTime, LastTaskResult, NextRunTime
+Get-Content -LiteralPath './task-ping.log' -Tail 2
+```
+
+`Start-ScheduledTask` wartet nicht darauf, dass dein Skript fertig ist. Wenn `State` noch `Running` ist, warte kurz und lies den Status erneut. In der Datei sollte **ein neuer Zeitstempel** stehen. Eine registrierte Aufgabe oder ein Exitcode allein beweist noch nicht, dass die gewünschte Arbeit erledigt wurde.
+
+Wenn der Test abgeschlossen ist, entferne genau deinen Task:
+
+```powershell
+Unregister-ScheduledTask -TaskName $taskName
+```
+
+**Weiterdenken:** Was ändert sich, wenn das Skript PowerShell-7-Syntax braucht? Finde den absoluten Pfad zu `pwsh.exe` mit `Get-Command` und verwende diesen als `-Execute`. Die Aufgabenplanung bleibt dabei ein Windows-Dienst; das gestartete Programm entscheidest du.
+
+[Microsoft Learn: New-ScheduledTaskAction](https://learn.microsoft.com/powershell/module/scheduledtasks/new-scheduledtaskaction) · [Microsoft Learn: Get-ScheduledTaskInfo](https://learn.microsoft.com/powershell/module/scheduledtasks/get-scheduledtaskinfo)

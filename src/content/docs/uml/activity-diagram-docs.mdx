@@ -1,9 +1,37 @@
 ---
 title: Aktivitätsdiagramm
 template: doc
-description: Eine Übersicht über den Syntax und Nutzen von Aktivitätsdiagrammen.
+description: Eine Übersicht über den Notation und Nutzen von Aktivitätsdiagrammen.
 sidebar:
   order: 3
 ---
 
-todo
+import Quiz from '/src/components/Quiz.astro'
+
+## Ein Ziel, zwei Wege
+
+Eine Aktivität beschreibt, **was im Ablauf als Nächstes passieren kann**. Mina will L-17 reservieren. Das Gerät ist entweder frei oder schon belegt. Beide Antworten müssen im Modell Platz haben: Der Fehlerpfad ist Teil des Verhaltens, kein lästiges Detail unter dem Diagramm.
+
+![Aktivität: Wunschgerät prüfen, bei frei reservieren, bei belegt Alternative zeigen, beide Pfade vor Ende zusammenführen.](../assets/uml-loan/activity.svg)
+
+1. Der **schwarze Punkt** startet die Aktivität. Abgerundete Kästen sind Aktionen.
+2. Am **Decision Node** stehen die Bedingungen in eckigen Klammern an den ausgehenden Kanten. Für diese Entscheidung modellieren wir zwei disjunkte Fälle: `[frei]` und `[belegt]`.
+3. Ein **Merge** führt die alternativen Pfade zusammen. Er wartet nicht darauf, dass beide ausgeführt wurden. Dafür wäre bei parallelen Pfaden ein **Join** zuständig.
+4. Der **umrandete schwarze Punkt** beendet hier die gesamte Aktivität.
+
+> Der erste freie Blick auf L-17 ist keine Garantie. Ein zweiter Klick kann dazwischenkommen. In der echten App muss die Reservierung beim Speichern atomar gegen konkurrierende Reservierungen abgesichert sein. Für den Unterricht kannst du zunächst den Rückgabewert „Reservierung angelegt“ oder „inzwischen belegt“ als zweite Entscheidung modellieren.
+
+### Probelauf mit zwei Eingaben
+
+| Eingabe | Weg | Erwartetes Ergebnis |
+| --- | --- | --- |
+| L-17 frei, Speicherung erfolgreich | prüfen → anlegen → Ende | Reservierung vorhanden |
+| L-17 belegt | prüfen → Alternative zeigen → Ende | Keine neue Reservierung |
+
+<Quiz question="Beide Alternativen führen zur gleichen Abschlussanzeige. Was setzt du direkt davor?" options={[
+  { text: 'Einen Merge.', feedback: 'Jeder der alternativen Wege kann einzeln weiterlaufen.', correct: true },
+  { text: 'Einen Join.', feedback: 'Ein Join synchronisiert parallele Wege. Hier läuft pro Versuch nur einer.' },
+  { text: 'Eine neue Entscheidung mit denselben Guards.', feedback: 'Du triffst hier keine zweite Entscheidung. Du führst die Wege zusammen.' }
+]} />
+
+[Übung: Abbruch und Konkurrenz](../activity-diagram-svg/) · [Weiter: Zustände eines Geräts](../state-machine-diagram-docs/)

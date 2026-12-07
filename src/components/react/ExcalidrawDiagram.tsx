@@ -8,9 +8,9 @@ type Loaded = {
   Menu: typeof import("@excalidraw/excalidraw").MainMenu;
   initialData: ExcalidrawInitialDataState;
 };
-type Props = { title: string; description: string; preview: string; compactPreview: string; source: string; assetPath: string };
+type Props = { title: string; description: string; preview: string; compactPreview: string; source: string; assetPath: string; dimensions: { landscape: number; portrait: number } };
 
-export default function ExcalidrawDiagram({ title, description, preview, compactPreview, source, assetPath }: Props) {
+export default function ExcalidrawDiagram({ title, description, preview, compactPreview, source, assetPath, dimensions }: Props) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState<Loaded>();
   const [failed, setFailed] = useState(false);
@@ -100,8 +100,8 @@ export default function ExcalidrawDiagram({ title, description, preview, compact
       >
         {(!open || !loaded) && (
           <picture>
-            <source media="(max-width: 39em)" srcSet={compactPreview} width={360} height={370} />
-            <img src={preview} width={780} height={394} loading="lazy" decoding="async" alt={description} />
+            <source media="(max-width: 39em)" srcSet={compactPreview} width={360} height={dimensions.portrait} />
+            <img src={preview} width={780} height={dimensions.landscape} loading="lazy" decoding="async" alt={description} />
           </picture>
         )}
         {open && !loaded && !failed && <p className="lesson-diagram__message" role="status">Interaktive Ansicht wird geladen …</p>}

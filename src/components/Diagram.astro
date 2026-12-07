@@ -2,11 +2,12 @@
 import ExcalidrawDiagram from "./react/ExcalidrawDiagram";
 
 interface Props {
-  diagram: "firewall-flow" | "image-size";
+  diagram: "firewall-flow" | "image-size" | "git-objects";
   title: string;
   description: string;
 }
 const { diagram, title, description } = Astro.props;
+const dimensions = diagram === "image-size" ? { landscape: 394, portrait: 370 } : { landscape: diagram === "git-objects" ? 387 : 383, portrait: 487 };
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 <ExcalidrawDiagram
@@ -16,5 +17,6 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
   preview={`${base}/diagrams/${diagram}.svg`}
   compactPreview={`${base}/diagrams/${diagram}-compact.svg`}
   source={`${base}/diagrams/${diagram}.excalidraw`}
+  dimensions={dimensions}
   assetPath={`${base}/diagram-assets/`}
 />

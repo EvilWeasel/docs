@@ -4,8 +4,11 @@ description: Ein interaktives Diagramm zu Auflösung, Farbtiefe und unkomprimier
 ---
 
 import Diagram from "/src/components/Diagram.astro";
+import Quiz from "/src/components/Quiz.astro";
 
-Ein Scanner liest eine Fläche von **20 × 12 Zoll** mit **400 dpi** ein. Bei **16 Bit pro Pixel** kannst du den unkomprimierten Speicherbedarf aus Fläche, Auflösung und Farbtiefe herleiten.
+Du willst Platz für eine Reihe Scans einplanen. Aber was sagt dir die Angabe „400 dpi“ über die Dateigröße? Erst mal nur, **wie dicht** gemessen wird. Für die Datenmenge fehlen noch die Fläche und die Bits pro Pixel.
+
+Unser Scanner liest **20 × 12 Zoll** mit **400 Bildpunkten pro Zoll** ein. Wir rechnen mit **16 Bit pro Pixel**, ohne Kompression.
 
 <Diagram
   diagram="image-size"
@@ -13,8 +16,37 @@ Ein Scanner liest eine Fläche von **20 × 12 Zoll** mit **400 dpi** ein. Bei **
   description="Bei 20 × 12 Zoll, 400 dpi und 16 Bit pro Pixel ergibt sich eine unkomprimierte Datenmenge von rund 73,24 MiB."
 />
 
-1. **Auflösung:** 20 × 400 = 8.000 Pixel in der Breite; 12 × 400 = 4.800 in der Höhe.
-2. **Pixelzahl:** 8.000 × 4.800 = 38.400.000 Pixel.
-3. **Speicher:** 38.400.000 × 16 Bit ÷ 8 = 76.800.000 Byte. Geteilt durch 1.048.576 ergibt das etwa 73,24 MiB.
+## Von Zoll zu Pixeln
 
-Was ändert sich an der Datenmenge, wenn du die Auflösung in beiden Richtungen von 400 auf 200 dpi reduzierst? Lade die Excalidraw-Datei herunter, wenn du das Diagramm selbst ergänzen möchtest.
+Die Einheit Zoll kürzt sich heraus. Für die Breite:
+
+$$
+20\,\mathrm{in} \cdot \frac{400\,\mathrm{px}}{\mathrm{in}}
+= 8\,000\,\mathrm{px}.
+$$
+
+In der Höhe sind es entsprechend $4\,800\,\mathrm{px}$. Multipliziere beide Werte: Das Bild enthält $38\,400\,000$ Pixel.
+
+## Von Pixeln zu MiB
+
+Ein Byte hat 8 Bit. Bei 16 Bit pro Pixel braucht also jeder Bildpunkt genau 2 Byte:
+
+$$
+38\,400\,000\,\mathrm{px}
+\cdot \frac{16\,\mathrm{bit}}{\mathrm{px}}
+\cdot \frac{1\,\mathrm{B}}{8\,\mathrm{bit}}
+= 76\,800\,000\,\mathrm{B}.
+$$
+
+Für MiB teilst du durch $2^{20}$, für MB durch $10^6$. Das sind hier **rund 73,24 MiB** oder **76,8 MB**. Das Ergebnis beschreibt die reinen Bilddaten. Ein Dateiformat kann Platz für Metadaten brauchen; Kompression kann die Datei kleiner machen.
+
+<Quiz
+  question="Du halbierst die Auflösung in beiden Richtungen auf 200 dpi. Wie groß werden die reinen Bilddaten ungefähr?"
+  options={[
+    { text: "36,62 MiB", feedback: "Nur eine halbierte Achse würde die Datenmenge halbieren. Hier werden beide Achsen halbiert." },
+    { text: "18,31 MiB", feedback: "Halbe Breite mal halbe Höhe ergibt ein Viertel der ursprünglichen Pixelzahl.", correct: true },
+    { text: "73,24 MiB", feedback: "Die Fläche auf dem Papier bleibt gleich, aber der Scan enthält weniger Bildpunkte." },
+  ]}
+/>
+
+Wenn du die Rechnung umbauen willst, lade die Excalidraw-Datei herunter. Was kommt heraus, wenn du stattdessen nur die Farbtiefe von 16 auf 8 Bit pro Pixel reduzierst?

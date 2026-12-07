@@ -1,32 +1,24 @@
 ---
-title: Starte Hier
-description: Eine Übersicht über Evil-Docs.
+title: Starte hier
+description: Ein sinnvoller erster Rundgang durch EvilDocs, egal ob fürs Selbststudium oder für den Unterricht.
 tableOfContents: false
 next: false
-hero:
-  title: Evil-Docs
-  tagline: Guides, Ressourcen und Referenzen rund um Anwendungsentwicklung, Systemintegration und andere IT-Themen.
-  actions:
-    - text: Los Geht's!
-      icon: rocket
-      link: ../overview/
-      variant: primary
-    - text: Lerne mehr über Astro-Starlight
-      icon: right-arrow
-      link: https://starlight.astro.build/
 ---
 
-import { CardGrid, Card } from '@astrojs/starlight/components'
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Die Beispiele sind fürs Ausprobieren gedacht, nicht zum Auswendiglernen. Wenn du gerade **kein konkretes Thema** suchst, nimm dir 25 Minuten für eines dieser drei kleinen Ziele:
 
 <CardGrid>
-  <Card title="Mithelfen" icon="star">
-    Hier könnte [Ihr Kurs](../contribution/) stehen! Jede Seite ist eine einfache Markdown Datei in einer übersichtlichen Ordnerstruktur.
-  </Card>
-  <Card title="Fragen und Feedback" icon="comment">
-    [Feedback zu einer Übung auf GitHub geben](https://github.com/EvilWeasel/docs/issues)
-    oder im Guide **Mithelfen** sehen, wie du beitragen kannst.
-  </Card>
-  <Card title="Moderne Webapps mit AstroJS?" icon="rocket">
-    Lerne, wie man mit [AstroJS](../../astro/einleitung/) moderne und schnelle Webseiten baut. Statisches HTML? Serverseitiges Rendering? Oder doch lieber Clientseitiges Rendering? CMS? UI-Framework-Integrationen? Das alles ist Astro.
-  </Card>
+  <LinkCard title="Eine Datei unter Linux wiederfinden" description="Mit pwd, ls und einem absoluten Pfad erklären, wo du bist und warum der Befehl funktioniert." href="../../linux/linux-die-erste-stunde/" />
+  <LinkCard title="In Git nur die richtige Datei vormerken" description="Zwei Dateien ändern und vor dem Commit im Diff sehen, dass nur eine im Staging liegt." href="../../git/tooling/" />
+  <LinkCard title="Ein Diagramm als Werkzeug einsetzen" description="Für dieselbe Anforderung entscheiden, ob ein Ablauf, ein Zustand oder eine Nachricht wichtig ist." href="../../uml/unified-modeling-language/" />
 </CardGrid>
+
+[Alle Lernpfade auf einen Blick](../overview/), inklusive PowerShell und Webentwicklung.
+
+## Woran du erkennst, dass du weiterkannst
+
+Probier einen zweiten Fall, der nicht genau wie das Beispiel aussieht. Wechsel etwa das Dateiformat oder versuch, denselben Ablauf aus Sicht einer anderen Person zu erklären. Wenn du begründen kannst, **was sich ändert und was gleich bleibt**, sitzt der Kern. Wenn nicht: Genau das ist die Stelle, an der sich ein zweiter Versuch lohnt.
+
+Wenn ein Beispiel nicht aufgeht, lohnt sich eine kleine Rückmeldung mit den Schritten, die du ausprobiert hast: [So kannst du mithelfen](../contribution/).
