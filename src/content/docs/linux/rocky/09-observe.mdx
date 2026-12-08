@@ -57,6 +57,7 @@ Der direkte Start soll `Nordstern: HTTP und Inhalt geprüft` liefern. Falls nich
 sudo tee /etc/systemd/system/nordstern-health.service >/dev/null <<'UNIT'
 [Unit]
 Description=HTTP content check for Nordstern
+After=nginx.service
 
 [Service]
 Type=oneshot
@@ -87,6 +88,8 @@ sudo systemctl start nordstern-health.service
 systemctl list-timers --all nordstern-health.timer
 sudo journalctl -u nordstern-health.service -n 10 --no-pager
 ```
+
+`After=nginx.service` ordnet den Check hinter nginx ein, wenn systemd beide Startjobs gleichzeitig vorliegen hat. Die Zeile startet nginx nicht selbst. Ist nginx ausgefallen oder absichtlich gestoppt, bleibt der Check deshalb rot und kaschiert den Ausfall nicht.
 
 Der Check führt keine Reparaturen aus. Er läuft ohne dauerhaftes Benutzerkonto und mit schreibgeschütztem Systembereich; `PrivateTmp` gibt ihm trotzdem einen temporären Arbeitsbereich. Bei einer `oneshot`-Unit ist `inactive (dead)` **nach** erfolgreichem Lauf normal. Schau ins Journal und auf den Exit Status. Der Timer soll aktiv sein.
 

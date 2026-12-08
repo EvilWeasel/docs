@@ -75,10 +75,11 @@ sudo restorecon -Rv /opt/nordstern-status /var/lib/nordstern-status \
 sudo systemctl daemon-reload
 sudo systemctl enable --now nordstern-status.service
 sudo systemctl status nordstern-status.service --no-pager
-curl -fsS http://127.0.0.1:8081/api/status
+curl -fsS --retry 12 --retry-connrefused --retry-delay 1 --retry-max-time 15 \
+  --connect-timeout 2 --max-time 3 http://127.0.0.1:8081/api/status
 ```
 
-Die Unit läuft mit einem eigenen Konto. Dieses kann das Datenverzeichnis betreten und die Datei lesen, besitzt sie aber nicht und kann sie nicht ändern. `ProtectSystem=strict` macht zusätzlich die Systempfade aus Sicht des Dienstes schreibgeschützt. `ss` soll für den Prozess nur **`127.0.0.1:8081`**, nicht `0.0.0.0:8081`, zeigen. **Keine** Firewallfreigabe für 8081. Wenn lokal kein gültiges JSON kommt, prüfe zuerst `sudo journalctl -u nordstern-status.service -n 25 --no-pager`, bevor du nginx anfasst.
+Die Unit läuft mit einem eigenen Konto. Dieses kann das Datenverzeichnis betreten und die Datei lesen, besitzt sie aber nicht und kann sie nicht ändern. `ProtectSystem=strict` macht zusätzlich die Systempfade aus Sicht des Dienstes schreibgeschützt. `ss` soll für den Prozess nur **`127.0.0.1:8081`**, nicht `0.0.0.0:8081`, zeigen. **Keine** Firewallfreigabe für 8081. Bei dieser Unit bedeutet `active`, dass der Prozess gestartet wurde. Python kann den Socket erst kurz darauf öffnen. Der erste HTTP-Test wartet deshalb bei einer abgelehnten Verbindung kurz und versucht es begrenzt erneut. Wenn lokal danach kein gültiges JSON kommt, prüfe zuerst `sudo journalctl -u nordstern-status.service -n 25 --no-pager`, bevor du nginx anfasst.
 
 ## 2. Den Übergang zum Kunden testen
 
@@ -184,7 +185,7 @@ Wenn die Freigabe eines Kandidaten schon **vor** `mv` scheitert, brauchst du die
 
 ## 4. Bewusst ausfallen lassen, dann übergeben
 
-Nur auf **deiner Lab-VM**: Stoppe kurz `nordstern-status.service`. Auf dem Rechner zeigt ein neuer Aufruf der Wartungsseite „nicht verfügbar“, und der Link zur statischen Statusseite funktioniert. Starte den Backend-Dienst anschließend wieder und bestätige beim Kunden die erwartete Ticketnummer. Wenn der Browser gar keine Seite laden kann, hat dein statischer Fallback nicht geholfen: Prüfe dann nginx und den Client-Pfad, nicht nur den Backend-Prozess.
+Nur auf **deiner Lab-VM**: Stoppe kurz `nordstern-status.service`. Auf dem Rechner zeigt ein neuer Aufruf der Wartungsseite „nicht verfügbar“, und der Link zur statischen Statusseite funktioniert. Starte den Backend-Dienst anschließend wieder. Warte mit derselben kurzen HTTP-Probe aus Schritt 1 darauf, dass der Listener antwortet. Bestätige erst dann am Client die erwartete Ticketnummer. Wenn der Browser gar keine Seite laden kann, hat dein statischer Fallback nicht geholfen: Prüfe dann nginx und den Client-Pfad, nicht nur den Backend-Prozess.
 
 Für das nächste Team reichen fünf Zeilen im Change:
 
