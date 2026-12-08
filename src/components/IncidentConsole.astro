@@ -1,0 +1,318 @@
+---
+const stages = [
+  {
+    label: "Kundensicht",
+    title: "Grün, aber falsch",
+    context: "Um 09:00 Uhr sollte die neue Wartungszeit online sein. Nordstern meldet, dass im Handbuch 22:30 Uhr steht, das Statusboard aber weiterhin 21:00 Uhr anzeigt.",
+    terminal: `09:06 · Monitoring
+GET http://status.nordstern.test/ → 200 OK
+Check „Nordstern“ im Body → grün
+
+09:07 · Übergabe, Release r43
+Wartungsfenster heute: 22:30 Uhr`,
+    question: "Was prüfst du zuerst?",
+    options: [
+      { text: "Den normalen Link vom betroffenen Client abrufen und den genauen Inhalt notieren.", correct: true, reason: "Damit prüfst du den Fehler, den der Kunde tatsächlich meldet. Der grüne Check belegt nur, dass eine Seite mit „Nordstern“ antwortet." },
+      { text: "nginx neu starten und das Ticket schließen, wenn der Dienst wieder aktiv ist.", correct: false, reason: "Ein Neustart ändert nicht automatisch, welche Seite der Server ausliefert. Die falsche Wartungszeit wäre weiterhin ein Kundenproblem." },
+      { text: "Zuerst die HTTP-Freigabe in der Firewall prüfen.", correct: false, reason: "Die Meldung betrifft falschen Inhalt, nicht fehlende Verbindung. Prüfe erst, welche Antwort der Kunde bekommt." },
+    ],
+  },
+  {
+    label: "Belege trennen",
+    title: "Ein frischer Request zeigt den alten Stand",
+    context: "Du hast den Abruf vom betroffenen Client wiederholt. Ein zweiter Blick auf srv1 kann dir helfen, den Fehler einzugrenzen.",
+    terminal: `werkstatt-client$ curl -sS -i http://status.nordstern.test/
+HTTP/1.1 200 OK
+Server: nginx
+
+<h1>Nordstern</h1>
+<p>Wartung heute ab 21:00 Uhr</p>
+<small>Release r42</small>`,
+    question: "Welcher nächste Test unterscheidet den Client-Pfad vom Inhalt auf srv1?",
+    options: [
+      { text: "Auf srv1 nur den Prozessstatus mit systemctl ansehen.", correct: false, reason: "Das beantwortet, ob der Prozess läuft. Es beantwortet nicht, welche Version er für den Hostnamen liefert." },
+      { text: "Auf srv1 dieselbe URL mit curl --resolve auf 127.0.0.1 abrufen und die Version vergleichen.", correct: true, reason: "Der gezielte Lab-Test ändert den Netzpfad, behält aber Hostnamen und URL bei. Liefert srv1 ebenfalls r42, liefert schon der Origin die alte Version." },
+      { text: "Dem Kunden empfehlen, den Browser-Cache zu leeren.", correct: false, reason: "Ein frischer curl-Abruf reproduziert den alten Inhalt. Browser-Cache ist damit nicht die erste Erklärung." },
+    ],
+  },
+  {
+    label: "Ursache eingrenzen",
+    title: "Der Origin liefert ebenfalls r42",
+    context: "Der gezielte Loopback-Abruf liefert mit dem gleichen Hostnamen auch r42. Du hast den aktiven Virtual Host und beide Release-Dateien geprüft.",
+    terminal: `srv1$ curl -fsS --resolve status.nordstern.test:80:127.0.0.1 http://status.nordstern.test/
+<small>Release r42</small> · Wartung ab 21:00 Uhr
+
+Aus sudo nginx -T für status.nordstern.test:
+    root /var/www/nordstern/releases/r42;
+
+Datei im r43-Releaseverzeichnis:
+<small>Release r43</small> · Wartung ab 22:30 Uhr`,
+    question: "Welcher Eingriff passt zu den Belegen?",
+    options: [
+      { text: "Den A-Record neu setzen, obwohl srv1 lokal bereits r42 liefert.", correct: false, reason: "DNS erklärt den lokalen Befund nicht. nginx zeigt im passenden Virtual Host direkt auf die alte Version." },
+      { text: "Die HTML-Datei in r42 überschreiben, damit der Link schnell stimmt.", correct: false, reason: "Damit geht der bekannte alte Stand als Rückweg verloren. Außerdem stimmt die Versionsangabe dann womöglich nicht mehr mit dem tatsächlichen Inhalt überein." },
+      { text: "Alte Config als Rückweg sichern, den Webroot auf r43 setzen, nginx -t prüfen, dann reloaden.", correct: true, reason: "Das ändert genau die Referenz, die laut Config noch alt ist. Ein fehlerhafter Syntaxcheck verhindert den Reload; die alte Config bleibt als Rückweg verfügbar." },
+    ],
+  },
+  {
+    label: "Abnahme",
+    title: "Die Änderung ist eingelesen",
+    context: "Der Syntaxcheck und der Reload waren erfolgreich. Nordstern wartet auf eine klare Statusmeldung.",
+    terminal: `srv1$ sudo nginx -t
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+srv1$ curl -fsS --resolve status.nordstern.test:80:127.0.0.1 http://status.nordstern.test/
+<small>Release r43</small> · Wartung ab 22:30 Uhr`,
+    question: "Was brauchst du vor dem Schließen des Tickets?",
+    options: [
+      { text: "Den grünen Monitoring-Check. Ein weiterer Abruf wäre doppelt.", correct: false, reason: "Der alte Stand hatte denselben grünen Check. Er kann die neue Wartungszeit nicht beweisen." },
+      { text: "Vom betroffenen Client über den normalen Link r43 und 22:30 Uhr bestätigen und mit Uhrzeit dokumentieren.", correct: true, reason: "Das prüft genau den Pfad und Inhalt, bei denen der Kunde ein Problem hatte. Bei Abweichung bleibt das Ticket offen." },
+      { text: "Dem Kunden die Ausgabe von nginx -t senden.", correct: false, reason: "Der Syntaxcheck ist für den Change wichtig. Der Kunde braucht die bestätigte richtige Wartungszeit auf seiner Seite." },
+    ],
+  },
+];
+---
+<incident-console class="incident not-content" role="region" aria-label="Nordstern Incident-Simulator">
+  <header class="brief">
+    <div class="case"><span class="live" aria-hidden="true"></span> SIMULATION <span class="separator" aria-hidden="true">/</span> NS-023</div>
+    <p class="headline">Alles grün. Trotzdem falsch.</p>
+    <p>Du hast Bereitschaft. Finde heraus, warum Nordstern noch die alte Wartungszeit sieht. Entscheide Schritt für Schritt, welchen Beleg du brauchst.</p>
+  </header>
+  <div class="sim" data-sim hidden>
+    <ol class="timeline" aria-label="Ablauf">
+      {stages.map(({ label }, index) => (
+        <li data-marker={index}><span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span><strong>{label}</strong></li>
+      ))}
+    </ol>
+
+    {stages.map((stage, index) => (
+      <section data-stage={index} hidden>
+        <p class="kicker">SCHRITT {index + 1} VON {stages.length}</p>
+        <h3 data-title tabindex="-1">{stage.title}</h3>
+        <p class="context">{stage.context}</p>
+        <div class="terminal" role="group" aria-label="Beobachtung aus dem Ticket">
+          <div class="terminal-header" aria-hidden="true"><span></span> Incident-Belege <span>LAB</span></div>
+          <pre>{stage.terminal}</pre>
+        </div>
+        <form>
+          <fieldset>
+            <legend>{stage.question}</legend>
+            {stage.options.map((option, i) => (
+              <label>
+                <input type="radio" name="observation" value={i} required data-correct={String(option.correct)} data-reason={option.reason} />
+                <span>{option.text}</span>
+              </label>
+            ))}
+          </fieldset>
+          <p class="feedback" data-feedback aria-live="polite" aria-atomic="true"></p>
+          <div class="actions">
+            <button type="submit" class="primary">Entscheidung prüfen</button>
+            <button type="button" class="primary" data-next hidden>
+              {index === stages.length - 1 ? "Ticket abschließen" : "Nächsten Befund ansehen"}
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </form>
+      </section>
+    ))}
+
+    <section class="closed" data-complete hidden>
+      <p class="kicker">NS-023 · ABNAHME BESTANDEN</p>
+      <h3 data-title tabindex="-1">Wartungsfenster bestätigt.</h3>
+      <p>Der betroffene Client sieht über den normalen Link <strong>r43, 22:30 Uhr</strong>. Du hast den falschen Stand eingegrenzt und die Änderung dort geprüft, wo sie für Nordstern zählt.</p>
+      <p class="takeaway"><strong>Fürs nächste Ticket:</strong> Prozess läuft ≠ Client erreicht ihn ≠ Kunde bekommt den richtigen Inhalt.</p>
+    </section>
+    <footer><button type="button" class="reset" data-reset>Simulation neu starten</button></footer>
+  </div>
+
+  <div class="paper" data-paper>
+    <p class="kicker">PAPIERMODUS · 4 ENTSCHEIDUNGEN</p>
+    {stages.map((stage, index) => (
+      <section>
+        <h3>{index + 1} · {stage.title}</h3>
+        <p class="context">{stage.context}</p>
+        <pre class="paper-terminal">{stage.terminal}</pre>
+        <p><strong>{stage.question}</strong></p>
+        <ul>{stage.options.map(option => <li>{option.text}</li>)}</ul>
+        <details>
+          <summary>Lösung und Begründung</summary>
+          {stage.options.filter(o => o.correct).map(o => <p><strong>{o.text}</strong> {o.reason}</p>)}
+        </details>
+      </section>
+    ))}
+  </div>
+</incident-console>
+
+<script>
+  class IncidentConsole extends HTMLElement {
+    #listeners?: AbortController;
+
+    connectedCallback() {
+      const sim = this.querySelector<HTMLElement>("[data-sim]");
+      const paper = this.querySelector<HTMLElement>("[data-paper]");
+      const complete = this.querySelector<HTMLElement>("[data-complete]");
+      const stages = [...this.querySelectorAll<HTMLElement>("[data-stage]")];
+      const marks = [...this.querySelectorAll<HTMLElement>("[data-marker]")];
+      if (!sim || !paper || !complete || !stages.length || marks.length !== stages.length) return;
+
+      this.#listeners?.abort();
+      this.#listeners = new AbortController();
+      const { signal } = this.#listeners;
+      const passed = new Set<number>();
+      let step = 0;
+
+      const show = (focus = false) => {
+        stages.forEach((stage, index) => { stage.hidden = index !== step; });
+        complete.hidden = step !== stages.length;
+        marks.forEach((mark, index) => {
+          mark.dataset.state = passed.has(index) ? "done" : index === step ? "current" : "pending";
+          if (step === index) mark.setAttribute("aria-current", "step");
+          else mark.removeAttribute("aria-current");
+        });
+        if (focus) (stages[step] ?? complete).querySelector<HTMLElement>("[data-title]")?.focus();
+      };
+
+      stages.forEach((stage, index) => {
+        const form = stage.querySelector<HTMLFormElement>("form");
+        const feedback = stage.querySelector<HTMLElement>("[data-feedback]");
+        const check = stage.querySelector<HTMLButtonElement>('[type="submit"]');
+        const next = stage.querySelector<HTMLButtonElement>("[data-next]");
+        if (!form || !feedback || !check || !next) return;
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (step !== index || passed.has(index)) return;
+          const selected = form.querySelector<HTMLInputElement>("input:checked");
+          if (!selected) return;
+          const good = selected.dataset.correct === "true";
+          feedback.dataset.tone = good ? "success" : "retry";
+          feedback.textContent = (good ? "Gute Entscheidung. " : "Noch nicht. ") + (selected.dataset.reason ?? "");
+          if (good) {
+            passed.add(index);
+            next.hidden = false;
+            check.hidden = true;
+            form.querySelectorAll("input").forEach(input => { (input as HTMLInputElement).disabled = true; });
+            show();
+            next.focus();
+          }
+        }, { signal });
+        form.addEventListener("change", () => {
+          feedback.textContent = "";
+          delete feedback.dataset.tone;
+        }, { signal });
+        next.addEventListener("click", () => {
+          if (step !== index || !passed.has(index)) return;
+          step += 1;
+          show(true);
+        }, { signal });
+      });
+
+      this.querySelector("[data-reset]")?.addEventListener("click", () => {
+        for (const stage of stages) {
+          stage.querySelector("form")?.reset();
+          stage.querySelectorAll<HTMLInputElement>("input").forEach(input => { input.disabled = false; });
+          const next = stage.querySelector<HTMLElement>("[data-next]");
+          const check = stage.querySelector<HTMLElement>('[type="submit"]');
+          const feedback = stage.querySelector<HTMLElement>("[data-feedback]");
+          if (next) next.hidden = true;
+          if (check) check.hidden = false;
+          if (feedback) {
+            feedback.textContent = "";
+            delete feedback.dataset.tone;
+          }
+        }
+        passed.clear();
+        step = 0;
+        show(true);
+      }, { signal });
+
+      show();
+      sim.hidden = false;
+      paper.hidden = true;
+    }
+
+    disconnectedCallback() { this.#listeners?.abort(); }
+  }
+
+  if (!customElements.get("incident-console")) customElements.define("incident-console", IncidentConsole);
+</script>
+
+<style>
+  [hidden] { display: none !important; }
+  .incident {
+    display: block; min-width: 0; margin-block: 1.55rem 2rem;
+    color: var(--sl-color-white); background: var(--docs-panel);
+    border: 1px solid var(--docs-outline); border-top: .22rem solid var(--sl-color-accent-high);
+    border-radius: .82rem; overflow: hidden;
+  }
+  .brief { border-bottom: 1px solid var(--docs-outline); padding: clamp(1rem, 3.2vw, 1.7rem); }
+  .case, .kicker {
+    font: 700 .73rem/1.4 var(--sl-font-mono); color: var(--sl-color-accent-high);
+    letter-spacing: .095em;
+  }
+  .case { display: flex; align-items: center; gap: .55rem; }
+  .separator { opacity: .58; }
+  .live {
+    width: .56rem; height: .56rem; border-radius: 50%;
+    background: var(--sl-color-accent-high); box-shadow: 0 0 0 .22rem var(--docs-outline);
+  }
+  .headline { font-size: clamp(1.3rem, 4vw, 2rem); font-weight: 780; letter-spacing: -.025em; margin: .25rem 0 .36rem; }
+  .brief p:last-child, .context, .closed p:not(.kicker) { color: var(--sl-color-gray-2); }
+  .sim, .paper { padding: clamp(.85rem, 3.2vw, 1.55rem); }
+  .timeline {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem;
+    margin: 0 0 1.2rem; padding: 0; list-style: none;
+  }
+  .timeline li {
+    display: grid; gap: .04rem; padding: .36rem .45rem;
+    border: 1px solid var(--docs-outline); border-radius: .32rem; font-size: .73rem;
+    line-height: 1.3; color: var(--sl-color-gray-2); overflow-wrap: anywhere;
+  }
+  .timeline li span { font: 700 .68rem var(--sl-font-mono); }
+  .timeline li[data-state="current"] { box-shadow: inset 0 -.16rem var(--sl-color-accent-high); color: var(--sl-color-white); }
+  .timeline li[data-state="done"] { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
+  h3 { font-size: clamp(1.15rem, 3vw, 1.43rem); letter-spacing: -.015em; margin: .18rem 0 .38rem; line-height: 1.3; }
+  .terminal, .paper-terminal {
+    margin: .8rem 0 .95rem; min-width: 0; border-radius: .42rem;
+    background: #101914; color: #d3eadc; overflow: hidden;
+  }
+  .terminal-header {
+    display: flex; align-items: center; gap: .5rem; border-bottom: 1px solid #375746;
+    padding: .35rem .65rem; font: 700 .72rem/1.4 var(--sl-font-mono);
+  }
+  .terminal-header span:first-child { width: .42rem; height: .42rem; border-radius: 50%; background: #8cdaae; }
+  .terminal-header span:last-child { margin-inline-start: auto; color: #8cdaae; }
+  pre { font: .81rem/1.55 var(--sl-font-mono); margin: 0; padding: .6rem .65rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: .4rem; }
+  legend { color: var(--sl-color-white); font-weight: 750; margin: 0 0 .45rem; padding: 0; }
+  fieldset label {
+    display: flex; align-items: flex-start; gap: .58rem; background: var(--sl-color-bg);
+    border: 1px solid var(--docs-outline); border-radius: .42rem; padding: .55rem .65rem; cursor: pointer;
+  }
+  fieldset label:has(input:checked) { border-color: var(--sl-color-accent-high); }
+  input { flex: 0 0 auto; margin: .34rem 0 0; accent-color: var(--sl-color-text-accent); }
+  .feedback { margin-block: .66rem; }
+  .feedback:empty { margin: 0; }
+  .feedback[data-tone] { padding: .45rem .6rem; border-left: .2rem solid; background: var(--sl-color-bg); }
+  .feedback[data-tone="success"] { border-color: var(--sl-color-accent-high); }
+  .feedback[data-tone="retry"] { border-color: var(--sl-color-orange-high, #a94920); }
+  .actions { margin-top: .68rem; }
+  button { font: inherit; cursor: pointer; min-height: 2.45rem; }
+  button.primary {
+    padding: .38rem .7rem; border: 1px solid var(--sl-color-text-accent); border-radius: .38rem;
+    background: var(--sl-color-text-accent); color: var(--sl-color-bg); font-weight: 750;
+  }
+  button.primary:hover, button.reset:hover { text-decoration: underline; }
+  footer { margin-top: .9rem; }
+  button.reset { color: var(--sl-color-gray-2); border: 0; background: transparent; padding: .1rem 0; font-size: .87rem; }
+  button:focus-visible, summary:focus-visible, label:has(input:focus-visible), h3:focus-visible { outline: .14rem solid var(--sl-color-accent-high); outline-offset: .15rem; }
+  .takeaway { padding: .65rem .7rem; margin-top: .75rem; background: var(--sl-color-bg); border-left: .2rem solid var(--sl-color-accent-high); }
+  .paper section { padding-block: .65rem; }
+  .paper ul { padding-inline-start: 1.3rem; }
+  .paper section + section { border-top: 1px solid var(--docs-outline); }
+  .paper details { margin-top: .5rem; }
+  .paper summary { cursor: pointer; }
+  .paper details p { margin-top: .35rem; }
+  @media (max-width: 33rem) {
+    .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

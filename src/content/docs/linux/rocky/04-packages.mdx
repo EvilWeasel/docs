@@ -5,6 +5,7 @@ sidebar:
   order: 4
 ---
 
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 
 **Ticket NORD-04:** Vor der ersten Service-Installation will Nordstern wissen: Von wo kommen die Pakete, welche Sicherheitsupdates sind offen und woran erkennt man nach einem Neustart, dass er erfolgreich war?
@@ -100,5 +101,7 @@ Erfasse in `~/nordstern/ops/wartung.txt`: Datum und Host, Kernel davor und danac
 Nicht „System ist sicher“, sondern „dieses Update und diese Prüfungen sind erledigt“. Wenn du vor dem Neustart die alte Release nicht notiert hast, ist „unbekannt“ ehrlicher als Raten.
 
 </details>
+
+<RockyProgress lesson="04-packages" evidence="Nenne für das Testprogramm Paket, Repository und eine darin enthaltene Datei. Erkläre, wie du nach einem Kernel-Update den tatsächlich laufenden Kernel erkennst." />
 
 **Weiter:** [Netzwerk verstehen und diagnostizieren](../05-network/).

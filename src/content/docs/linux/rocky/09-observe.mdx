@@ -4,6 +4,7 @@ description: "Lerne, wie du den Unterschied zwischen einem laufenden Prozess und
 sidebar:
   order: 9
 ---
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 import RockyTriage from "/src/components/RockyTriage.astro";
 
@@ -116,5 +117,7 @@ Für einen echten Kundenbetrieb ergänzt du einen **externen** Check mit Alarmwe
   {text:"Vom vorgesehenen Client testen und den Pfad ab dem Server-Listener prüfen.", correct:true, feedback:"Du vergleichst zwei Beobachtungspunkte. Namensauflösung, Netzpfad, Firewall und Bind-Adresse kommen erst außerhalb von Loopback ins Spiel."},
   {text:"Den Timer häufiger laufen lassen.", feedback:"Mehr lokale Checks testen noch immer nicht die Kundensicht."}
 ]} />
+
+<RockyProgress lesson="09-observe" evidence="Zeig im Journal je einen roten und einen grünen HTTP-Check. Erkläre, was selbst ein grüner Check auf Loopback nicht beweist." />
 
 **Weiter:** [Backup und Restore](../10-recovery/) · **Referenz:** [systemd.timer](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html)

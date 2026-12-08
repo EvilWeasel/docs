@@ -5,6 +5,7 @@ sidebar:
   order: 5
 ---
 
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 import Diagram from "/src/components/Diagram.astro";
 
@@ -125,3 +126,5 @@ Erst Meldung und Server-Log vergleichen: `sudo journalctl -u sshd -b -n 25 --no-
 </details>
 
 Weiter: [Dienste und Logs](../06-services/). Zum Nachschlagen: [NetworkManager und Netzwerk unter Enterprise Linux 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/configuring_and_managing_networking/index), [OpenSSH unter Enterprise Linux 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/securing_networks/index).
+
+<RockyProgress lesson="05-network" evidence="Öffne eine frische Schlüssel-Sitzung und zeig darauf Benutzer und Hostname. Notiere, ob du dabei vom Host oder vom Loopback der VM geprüft hast." />

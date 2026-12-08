@@ -1,0 +1,124 @@
+---
+interface Props {
+  lesson?: string;
+  evidence?: string;
+}
+const { lesson, evidence } = Astro.props;
+---
+<rocky-course-progress class="rocky-course-progress not-content" data-current-lesson={lesson}>
+  {lesson && evidence ? (
+    <aside class="rocky-checkpoint" aria-label="Praxisnachweis">
+      <p class="rocky-checkpoint__label">WERKSTATTLOG · DEIN NACHWEIS</p>
+      <p>{evidence}</p>
+      <label data-progress-control hidden>
+        <input type="checkbox" data-progress-check />
+        <span>Das habe ich selbst ausprobiert.</span>
+      </label>
+      <p class="rocky-checkpoint__storage" data-progress-caption aria-live="polite"></p>
+    </aside>
+  ) : (
+    <slot />
+  )}
+</rocky-course-progress>
+<script>
+  const key = "evildocs.rocky.course.v1";
+  const changed = "evildocs:rocky-progress";
+  const valid = new Set(["01-install", "02-shell", "03-access", "04-packages", "05-network", "06-services", "07-web", "08-hardening", "09-observe", "10-recovery", "11-incident", "12-capstone", "13-storage", "14-change"]);
+  const decode = (raw: string | null): Set<string> => {
+    try {
+      const items: unknown = JSON.parse(raw ?? "[]");
+      return new Set(Array.isArray(items) ? items.filter((id): id is string => typeof id === "string" && valid.has(id)) : []);
+    } catch { return new Set(); }
+  };
+  let local = new Set<string>();
+  let persisted = true;
+  try { local = decode(localStorage.getItem(key)); } catch { persisted = false; }
+
+  class RockyCourseProgress extends HTMLElement {
+    #listeners?: AbortController;
+
+    connectedCallback() {
+      this.#listeners?.abort();
+      this.#listeners = new AbortController();
+      const { signal } = this.#listeners;
+      const lesson = this.dataset.currentLesson;
+      const input = this.querySelector<HTMLInputElement>("[data-progress-check]");
+      const caption = this.querySelector<HTMLElement>("[data-progress-caption]");
+      const meter = this.querySelector<HTMLProgressElement>("[data-progress-meter]");
+      const next = this.querySelector<HTMLAnchorElement>("[data-progress-next]");
+      const primary = this.querySelector<HTMLAnchorElement>("[data-progress-primary]");
+      const primaryLabel = primary?.querySelector<HTMLElement>("[data-progress-primary-label]");
+      const label = this.querySelector<HTMLElement>("[data-progress-label]");
+      const benefit = this.querySelector<HTMLElement>("[data-progress-benefit]");
+      const root = this.querySelector<HTMLElement>("[data-progress-control]");
+      const links = [...this.querySelectorAll<HTMLAnchorElement>("a[data-core-lesson]")];
+
+      const render = () => {
+        if (input && lesson) input.checked = local.has(lesson);
+        if (caption) caption.textContent = persisted ? "Nur in diesem Browser gespeichert." : "Der Browser speichert gerade nicht dauerhaft.";
+        let total = 0;
+        for (const link of links) {
+          const done = local.has(link.dataset.coreLesson ?? "");
+          link.toggleAttribute("data-done", done);
+          const badge = link.querySelector<HTMLElement>("[data-progress-state]");
+          if (badge) badge.hidden = !done;
+          if (done) total++;
+        }
+        if (meter) { meter.max = links.length || 12; meter.value = total; }
+        if (label) label.textContent = `${total} / ${links.length} Kernübungen ausprobiert`;
+        const unfinished = links.find(link => !local.has(link.dataset.coreLesson ?? ""));
+        if (next && unfinished) {
+          next.href = unfinished.href;
+          next.textContent = total ? "Nächste offene Übung →" : "Erste Übung →";
+          next.hidden = false;
+        } else if (next && next.dataset.finishUrl) {
+          next.href = next.dataset.finishUrl;
+          next.textContent = "Zweiten Auftrag starten →";
+          next.hidden = false;
+        }
+        if (primary && primaryLabel) {
+          if (unfinished) {
+            primary.href = unfinished.href;
+            primaryLabel.textContent = total ? "Mit der nächsten Übung weiter" : "Mit der VM anfangen";
+          } else if (next?.dataset.finishUrl) {
+            primary.href = next.dataset.finishUrl;
+            primaryLabel.textContent = "Zweiten Auftrag starten";
+          }
+        }
+        if (benefit) benefit.textContent = total === links.length
+          ? "Kernkurs geschafft. Probier den zweiten Auftrag ohne Musterlösung."
+          : "Hake auf jeder Seite erst ab, wenn du den Praxisnachweis selbst ausprobiert hast.";
+        if (root) root.hidden = false;
+      };
+
+      input?.addEventListener("change", () => {
+        if (!lesson || !valid.has(lesson)) return;
+        if (input.checked) local.add(lesson); else local.delete(lesson);
+        try { localStorage.setItem(key, JSON.stringify([...local])); persisted = true; } catch { persisted = false; }
+        window.dispatchEvent(new Event(changed));
+      }, { signal });
+      window.addEventListener(changed, render, { signal });
+      window.addEventListener("storage", (event) => {
+        if (event.key === key || event.key === null) {
+          local = decode(event.newValue);
+          persisted = true;
+          render();
+        }
+      }, { signal });
+      render();
+    }
+
+    disconnectedCallback() { this.#listeners?.abort(); }
+  }
+  if (!customElements.get("rocky-course-progress")) customElements.define("rocky-course-progress", RockyCourseProgress);
+</script>
+<style>
+.rocky-course-progress { display:block; }
+.rocky-checkpoint { display:grid; gap:.55rem; margin-block:1.75rem; border:1px solid var(--docs-outline); border-inline-start:.26rem solid var(--sl-color-accent-high); border-radius:.6rem; padding:clamp(.85rem,2.4vw,1.3rem); color:var(--sl-color-white); background:var(--docs-panel); }
+.rocky-checkpoint__label { color:var(--sl-color-accent-high); font:700 .73rem var(--sl-font-mono); letter-spacing:.09em; }
+.rocky-checkpoint label:not([hidden]) { display:flex; align-items:center; gap:.65rem; min-height:2.65rem; width:fit-content; cursor:pointer; padding-inline:.58rem; border:1px solid var(--docs-outline); border-radius:.42rem; font-weight:650; }
+.rocky-checkpoint input { inline-size:1.15rem; block-size:1.15rem; accent-color:var(--sl-color-accent-high); }
+.rocky-checkpoint label:focus-within { outline:.14rem solid var(--sl-color-accent-high); outline-offset:.16rem; }
+.rocky-checkpoint__storage { color:var(--sl-color-gray-3); font-size:.8rem; }
+.rocky-checkpoint__storage:empty { display:none; }
+</style>

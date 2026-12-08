@@ -1,0 +1,212 @@
+---
+title: "Werkstatt · Ein Wartungsfenster live ändern"
+description: "Übernimm einen zweiten Kundenauftrag: betreibe eine kleine App hinter nginx und liefere eine Änderung mit Prüfung, Rückweg und Kundenübergabe."
+sidebar:
+  order: 14
+---
+import Quiz from "/src/components/Quiz.astro";
+import RockyProgress from "/src/components/RockyProgress.astro";
+export const assets = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/rocky-lab/change`;
+
+> **Nordstern · Change NS-014:** „Die Werkstatt muss sehen, wann der Dokumentendienst ausfällt. Wir wollen eine Meldung mit Ticket, Uhrzeit und Status ändern können, ohne die Statusseite jedes Mal neu zu bauen. Und am Wartungstag brauchen wir einen Rückweg, der auch funktioniert.“
+
+Das Ticket ist kein Auftrag, ein CMS zu erfinden. Du bekommst eine kleine Anwendung fertig geliefert. **Dein** Job ist, sie als Admin bereitzustellen, ein kaputtes Update vor der Freigabe aufzufangen und deinem Kunden zu zeigen, was bei einem Backend-Ausfall übrig bleibt.
+
+**Startpunkt:** Deine Rocky-9-VM `srv1`, nginx aus [Lektion 07](../07-web/), SELinux-Enforcement aus [Lektion 08](../08-hardening/) und ein erreichbarer Client. Rechne mit 70–95 Minuten. Der Dienst bleibt im privaten Lab.
+
+## Die drei Teile, die du betreibst
+
+| Wo? | Aufgabe | Wer darf ändern? |
+| --- | --- | --- |
+| `/var/www/nordstern/maintenance.html` | Browser-Seite, die die aktuelle Meldung zeigt | Admin |
+| `/api/status` über nginx → `127.0.0.1:8081` | Nur lesen. Der Browser spricht weiterhin mit nginx. | Admin verwaltet Route und Prozess |
+| `/var/lib/nordstern-status/notice.json` | Ticket, Status und Zeitfenster | Admin schreibt, der Dienst liest |
+
+Bei einem kaputten Backend bleibt `/` erreichbar. Die Wartungsseite zeigt dann ehrlich **„gerade nicht verfügbar“**. Eine alte Meldung stillschweigend als aktuell anzuzeigen wäre kein Fallback, sondern eine falsche Auskunft.
+
+## 1. Vom Ausgangszustand zum laufenden Backend
+
+### Auf deinem Rechner: Material holen und übertragen
+
+Lade die vier Dateien in einen eigenen Ordner:
+
+- <a href={`${assets}/notice.py`} download>Anwendung: notice.py</a>
+- <a href={`${assets}/notice.json`} download>Erste Meldung: notice.json</a>
+- <a href={`${assets}/nordstern-status.service`} download>systemd-Unit: nordstern-status.service</a>
+- <a href={`${assets}/maintenance.html.txt`} download="maintenance.html">Wartungsseite: maintenance.html</a>
+
+Manche Browser behalten beim Download der Wartungsseite die Endung `.txt`. Wenn die Datei `maintenance.html.txt` heißt, benenne sie vor dem Upload in `maintenance.html` um.
+
+Lege **auf srv1** als normaler Benutzer den Ordner `~/nordstern-change` an (`mkdir -p ~/nordstern-change`). Verbinde dich **vom Rechner** per SFTP wie in [Lektion 10](../10-recovery/), mit deinem Lab-Schlüssel und Port. Im SFTP-Prompt wählst du per `lcd` den Download-Ordner auf deinem Rechner:
+
+```text
+lcd "/PFAD/ZU/DEINEN/DOWNLOADS"
+cd nordstern-change
+put notice.py
+put notice.json
+put nordstern-status.service
+put maintenance.html
+bye
+```
+
+### Auf srv1: Ausgangszustand und Rechte
+
+```bash
+cd "$HOME/nordstern-change"
+curl -fsS http://127.0.0.1/ | grep -F Nordstern
+sudo dnf install python3
+python3 notice.py --check notice.json
+```
+
+Erwartet: Die Ausgangsseite antwortet, und der letzte Befehl meldet **`Kandidat gültig: NS-014 / planned`**. Prüfe mit `sudo ss -ltnp 'sport = :8081'`, ob 8081 noch frei ist. Wenn schon ein anderer Dienst lauscht, halte an und kläre, wem dieser Port gehört; stoppe keinen fremden Prozess auf Verdacht.
+
+```bash
+# Nur beim ersten Aufbau dieser Übung: eigenes Systemkonto ohne Login.
+sudo useradd --system --user-group --no-create-home \
+  --shell /sbin/nologin nordstern-status
+sudo install -d -o root -g root -m 0755 /opt/nordstern-status
+sudo install -d -o root -g nordstern-status -m 0750 /var/lib/nordstern-status
+sudo install -o root -g root -m 0644 notice.py /opt/nordstern-status/notice.py
+sudo install -o root -g nordstern-status -m 0640 notice.json /var/lib/nordstern-status/notice.json
+sudo install -o root -g root -m 0644 nordstern-status.service \
+  /etc/systemd/system/nordstern-status.service
+sudo restorecon -Rv /opt/nordstern-status /var/lib/nordstern-status \
+  /etc/systemd/system/nordstern-status.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now nordstern-status.service
+sudo systemctl status nordstern-status.service --no-pager
+curl -fsS http://127.0.0.1:8081/api/status
+```
+
+Die Unit läuft mit einem eigenen Konto. Dieses kann das Datenverzeichnis betreten und die Datei lesen, besitzt sie aber nicht und kann sie nicht ändern. `ProtectSystem=strict` macht zusätzlich die Systempfade aus Sicht des Dienstes schreibgeschützt. `ss` soll für den Prozess nur **`127.0.0.1:8081`**, nicht `0.0.0.0:8081`, zeigen. **Keine** Firewallfreigabe für 8081. Wenn lokal kein gültiges JSON kommt, prüfe zuerst `sudo journalctl -u nordstern-status.service -n 25 --no-pager`, bevor du nginx anfasst.
+
+## 2. Den Übergang zum Kunden testen
+
+```bash
+# Auf srv1: bisherigen Virtual Host für den Rückweg sichern.
+sudo cp -an /etc/nginx/conf.d/nordstern.conf \
+  /etc/nginx/conf.d/nordstern.conf.before-status
+
+sudo tee /etc/nginx/nordstern-status.inc >/dev/null <<'NGINX'
+location = /api/status {
+    proxy_pass http://127.0.0.1:8081/api/status;
+    proxy_connect_timeout 2s;
+    proxy_read_timeout 3s;
+}
+NGINX
+
+sudo install -o root -g root -m 0644 maintenance.html /var/www/nordstern/maintenance.html
+sudo restorecon -v /etc/nginx/nordstern-status.inc /var/www/nordstern/maintenance.html
+sudo vi /etc/nginx/conf.d/nordstern.conf
+```
+
+Füge `include /etc/nginx/nordstern-status.inc;` **einmal im `server { … }`**, zum Beispiel vor `root /var/www/nordstern;`, ein. Lass den vorhandenen `location /`-Block stehen. Der Block mit `=` gilt für genau einen Pfad. Das nginx-Ziel ist fest verdrahtet; ein Browser kann nicht bestimmen, wohin nginx verbindet.
+
+**SELinux auf srv1:** Notiere den alten Wert von `getsebool httpd_can_network_connect`. Für den Reverse Proxy im dedizierten Lab verwende die von Red Hat dokumentierte Freigabe und belasse SELinux selbst auf Enforcing:
+
+```bash
+getenforce
+getsebool httpd_can_network_connect
+sudo setsebool -P httpd_can_network_connect on
+sudo nginx -t && sudo systemctl reload nginx
+curl -fsS http://127.0.0.1/api/status
+```
+
+Das Boolean erlaubt dem SELinux-Webserver-Domain ausgehende Netzwerkverbindungen; es ist **breiter** als eine Freigabe nur für Port 8081. Deshalb ist das hier ein Lab-Schritt. Für denselben Einsatz auf einem geteilten oder produktiven Rechner gehören ausgehende Ziele und ein eng begrenzter Policy-Ansatz in die Change-Planung. `getenforce` soll weiterhin `Enforcing` melden.
+
+**Auf deinem Rechner:** Öffne `/maintenance.html` über **deinen** funktionierenden nginx-Zugangsweg, zum Beispiel `http://127.0.0.1:8080/maintenance.html` über die private NAT-Weiterleitung aus [Lektion 07](../07-web/). Erwartet: **Geplant**, **NS-014**, und Anfang und Ende mit UTC-Angabe. Prüfe auch die unveränderte Startseite. HTTP im abgeschotteten Lab ist kein Signal für eine Freigabe im Internet.
+
+<details>
+<summary>API direkt grün, über nginx rot?</summary>
+
+Ein funktionierender Abruf auf 8081 beweist nur den Backend-Teil. Prüfe, ob die Include-Zeile im richtigen Virtual Host steht, ob `nginx -t` und der Reload erfolgreich waren und was `sudo tail -n 25 /var/log/nginx/error.log` zur Anfrage sagt. Wenn nginx eine Verbindung verweigert bekommt, prüfe Listener und SELinux aus [Lektion 08](../08-hardening/). Schalte SELinux dafür nicht ab.
+
+</details>
+
+## 3. Dein Change: Nordstern verschiebt das Fenster
+
+Der Kunde will **09:15–09:45 UTC** am **20. Januar 2027**, Ticket **NS-015**, Status **geplant**. Schreibe eine neue Meldung mit einer verständlichen Auswirkung. Lege zusätzlich einen fehlerhaften Entwurf an, bei dem das Ende **vor** dem Beginn liegt. Du prüfst beide **außerhalb** des Live-Pfads.
+
+```bash
+# Auf srv1, im eigenen Arbeitsordner, nicht in /var/lib:
+cd "$HOME/nordstern-change"
+cp -n notice.json candidate.json
+cp -n notice.json rejected.json
+vi candidate.json
+vi rejected.json
+python3 notice.py --check candidate.json
+python3 notice.py --check rejected.json
+```
+
+Erwartet: Erster Check erfolgreich, der zweite meldet **„ends_at muss nach starts_at liegen“** (Exit Status 1). Rufe im Browser die Wartungsseite erneut ab: Sie muss weiterhin **NS-014** anzeigen. Das ist der Nachweis, dass deine Probe nur den Entwurf betraf.
+
+<details>
+<summary>Starthilfe für das neue Zeitfenster</summary>
+
+Die Zeitfelder lauten `"starts_at": "2027-01-20T09:15:00Z"` und `"ends_at": "2027-01-20T09:45:00Z"`. `Z` steht für UTC. `state` ist `"planned"`. Das Ticket ändert sich auf `"NS-015"`. Schreibe die Auswirkung so, dass jemand aus der Werkstatt entscheiden kann, ob er währenddessen arbeiten kann.
+
+</details>
+
+### Freigeben und denselben Rückweg tatsächlich benutzen
+
+Speichere die noch aktive Meldung als Rückweg. Der temporäre Kandidat liegt absichtlich im **gleichen Verzeichnis** wie das Ziel. `&&` hält die Kette bei einem Fehler an:
+
+```bash
+# Auf srv1:
+data=/var/lib/nordstern-status
+sudo install -o root -g nordstern-status -m 0640 "$data/notice.json" "$data/notice.previous.json"
+python3 notice.py --check candidate.json &&
+  sudo install -o root -g nordstern-status -m 0640 candidate.json "$data/.notice.next" &&
+  sudo restorecon -v "$data/.notice.next" &&
+  sudo -u nordstern-status python3 /opt/nordstern-status/notice.py --check "$data/.notice.next" &&
+  sudo mv -T -- "$data/.notice.next" "$data/notice.json"
+```
+
+Der zweite Datencheck läuft **als Dienstkonto**. Er beweist, dass der bereitliegende Kandidat vor der Freigabe lesbar und gültig ist. `mv -T` ersetzt dann die Zieldatei im selben Dateisystem: Leser sehen entweder die alte oder die fertige neue Datei, keinen teilweise geschriebenen Inhalt. Da die App die Datei pro Abruf öffnet, brauchst du keinen Neustart.
+
+1. **Auf dem Rechner:** Klicke **Aktualisieren**. Halte Ticket **NS-015**, Zeitfenster und Kunden-URL fest.
+2. **Auf srv1:** Übe den Rückweg. Stage `"$data/notice.previous.json"` mit denselben Besitzrechten als `"$data/.notice.next"`, prüfe das Label und den Kandidaten als Dienstkonto und benenne ihn wie eben um. Danach bestätigt der Kunde wieder **NS-014**. Führe erst anschließend die Freigabe von `candidate.json` erneut aus, wenn du den Änderungsauftrag mit NS-015 beenden willst.
+
+<details>
+<summary>Rückweg zum Nachschlagen</summary>
+
+```bash
+data=/var/lib/nordstern-status
+sudo install -o root -g nordstern-status -m 0640 "$data/notice.previous.json" "$data/.notice.next" &&
+  sudo restorecon -v "$data/.notice.next" &&
+  sudo -u nordstern-status python3 /opt/nordstern-status/notice.py --check "$data/.notice.next" &&
+  sudo mv -T -- "$data/.notice.next" "$data/notice.json"
+```
+
+Wenn die Freigabe eines Kandidaten schon **vor** `mv` scheitert, brauchst du diesen Rückweg nicht: Die alte Live-Datei wurde dann noch gar nicht ersetzt.
+
+</details>
+
+## 4. Bewusst ausfallen lassen, dann übergeben
+
+Nur auf **deiner Lab-VM**: Stoppe kurz `nordstern-status.service`. Auf dem Rechner zeigt ein neuer Aufruf der Wartungsseite „nicht verfügbar“, und der Link zur statischen Statusseite funktioniert. Starte den Backend-Dienst anschließend wieder und bestätige beim Kunden die erwartete Ticketnummer. Wenn der Browser gar keine Seite laden kann, hat dein statischer Fallback nicht geholfen: Prüfe dann nginx und den Client-Pfad, nicht nur den Backend-Prozess.
+
+Für das nächste Team reichen fünf Zeilen im Change:
+
+- **Auftrag:** Neues Fenster, Ticket und Auswirkung.
+- **Freigabe:** Valider Kandidat, abgelehnter Gegenkandidat.
+- **Kundensicht:** URL, gesehenes Ticket vor/nach der Änderung.
+- **Rückweg:** Wiederhergestelltes Ticket und Ergebnis der Gegenprobe.
+- **Betrieb:** Welcher Dienst beobachtet wird und wo App, Unit, nginx-Include und Daten liegen. Ergänze beide App-Dateien, die Unit, das zusätzliche nginx-Include und die aktive Meldung im Backup-/Restore-Runbook. Deine bisherige Web-Sicherung deckt nicht alles davon ab.
+
+<Quiz question="Der Entwurf ist ungültig. Auf der Kunden-URL steht noch die alte, richtige Meldung. Was machst du?" options={[
+  {text:"nginx neu laden, bis der Browser das neue Ticket zeigt.",feedback:"Der Webserver erzeugt das Ticket nicht. Der Entwurf braucht erst eine fachlich gültige Korrektur."},
+  {text:"Die Meldung im Arbeitsordner korrigieren, erneut prüfen und erst dann als Dienstkonto abnehmen und veröffentlichen.",correct:true,feedback:"Genau. Solange die geprüfte Datei nicht atomar freigegeben wurde, liest der Dienst weiter die bisherige Meldung."},
+  {text:"Die Live-Datei direkt editieren; das ist schneller.",feedback:"Der Dienst kann die Datei während der Bearbeitung öffnen. Eine kaputte oder halbe Meldung würde erst beim Kunden auffallen."}
+]} />
+
+<details>
+<summary>Das ganze Extra-Lab rückgängig machen</summary>
+
+Entferne **nur** die von dir eingefügte `include /etc/nginx/nordstern-status.inc;`-Zeile aus dem Virtual Host. Prüfe und lade nginx neu (`sudo nginx -t && sudo systemctl reload nginx`), bestätige `/` vom Client und stoppe und deaktiviere `nordstern-status.service`. Wenn das Boolean vor dem Lab **off** war und kein anderer Dienst es inzwischen benötigt, stelle es mit `sudo setsebool -P httpd_can_network_connect off` zurück. Daten und Dateien kannst du bis zur Auswertung behalten; `maintenance.html` kannst du anschließend gezielt aus dem Webroot nehmen.
+
+</details>
+
+<RockyProgress lesson="14-change" evidence="Belege am Client die neue Meldung und nach dem Rollback wieder die alte. Zeig, was der Kunde bei einem Backend-Ausfall sieht und dass das Backend anschließend wieder antwortet." />
+
+[Offizielle RHEL-9-Anleitung zum nginx Reverse Proxy](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/deploying_web_servers_and_reverse_proxies/index) · [Zurück zur Kursübersicht](../)

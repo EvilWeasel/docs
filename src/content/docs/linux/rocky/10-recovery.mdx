@@ -4,6 +4,7 @@ description: "Sichere Inhalte und Konfiguration und führe einen nachvollziehbar
 sidebar:
   order: 10
 ---
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 import Diagram from "/src/components/Diagram.astro";
 
@@ -125,5 +126,7 @@ Für den stärkeren Nachweis nutze eine zweite Rocky-VM. Installiere nginx, prü
   {text:"Die verglichenen Bytes stimmen, ein Restore-Test steht noch aus.", correct:true, feedback:"Die Integritätsprüfung ist ein guter Zwischenstand. Die Abnahme prüft zusätzlich Daten, Konfiguration, Labels und Kundensicht."},
   {text:"RPO und RTO sind garantiert.", feedback:"Dafür brauchst du Alter bzw. Takt der Kopien und die gemessene Zeit des Drills."}
 ]} />
+
+<RockyProgress lesson="10-recovery" evidence="Hole Archiv und Prüfsumme vom Host zurück und stelle die Nordstern-Datei daraus wieder her. Notiere den erfolgreichen Kundentest und die gemessene Zeit." />
 
 **Weiter:** [Incident und Kundenkommunikation](../11-incident/)

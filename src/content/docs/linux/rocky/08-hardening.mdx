@@ -5,6 +5,7 @@ sidebar:
   order: 8
 ---
 
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 import Diagram from "/src/components/Diagram.astro";
 
@@ -178,3 +179,5 @@ curl -fsS http://127.0.0.1/ | grep -F 'Nordstern'
 Schreibe als Admin vier Zeilen: *gewollte Zugänge* (Client, Protokoll und Zweck), *Belege* (effektive Policy und echte Gegenprobe), *Betrieb* (Update-Termin aus Modul 04 und bei HTTPS die Erneuerung) und *Rückweg* (Konsole, genaues Drop-in, Rücktest). Eine überprüfte Aussage wie „nur Host-Loopback-Weiterleitung und internes Gastnetz“ ist nützlicher als „alles secure“.
 
 Weiter: [Beobachten und betreiben](../09-observe/). Referenz: [OpenSSH-Hardening für Enterprise Linux 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/securing_networks/index), [Firewalld Rich Language](https://firewalld.org/documentation/man-pages/firewalld.richlanguage.html), [NGINX-HTTPS](https://nginx.org/en/docs/http/configuring_https_servers.html).
+
+<RockyProgress lesson="08-hardening" evidence="Öffne nach dem SSH-Reload eine zweite Schlüssel-Sitzung. Zeig Enforcing und notiere, welche Zugangswege du für das Lab gelassen hast." />

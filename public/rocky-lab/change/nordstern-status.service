@@ -1,0 +1,18 @@
+[Unit]
+Description=Nordstern Wartungsmeldung (privates Lab)
+
+[Service]
+Type=simple
+User=nordstern-status
+Group=nordstern-status
+ExecStart=/usr/bin/python3 -I /opt/nordstern-status/notice.py
+Restart=on-failure
+RestartSec=2s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -5,6 +5,7 @@ sidebar:
   order: 2
 ---
 
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 
 **Ticket NORD-02:** Nordstern schickt dir sechs Testmeldungen. Du brauchst daraus einen kurzen Bericht mit den Warnungen und Fehlern. Kein Excel, kein Copy/Paste aus dem Terminal. Was sich wiederholt, darf die Shell übernehmen.
@@ -136,3 +137,5 @@ Vor der Erweiterung stehen drei Treffer im Bericht, mit zwei für `web`. Danach 
 ]} />
 
 **Abnahme:** Du kannst zeigen, wo Rohdaten und Bericht liegen, und erklären, warum `sort` in dieser Pipeline vor `uniq -c` steht. **Weiter:** [Benutzer, Gruppen und Dateirechte](../03-access/).
+
+<RockyProgress lesson="02-shell" evidence="Rekonstruiere die Pipeline im Übungsordner ohne Vorlage. Erkläre an einer echten Zeile, woher die Anzahl pro Dienst kommt." />

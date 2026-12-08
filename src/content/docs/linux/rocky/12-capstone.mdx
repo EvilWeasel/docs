@@ -4,6 +4,7 @@ description: "Nimm deinen Nordstern-Dienst wie im echten Betrieb ab: Kundensicht
 sidebar:
   order: 12
 ---
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 export const tools = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/rocky-lab`;
 
@@ -49,14 +50,20 @@ Lies das heruntergeladene Script vor dem Start. Auf `srv1` kannst du es als norm
 
 Dein Projekt ist **abgenommen**, wenn alle acht Nachweise stehen. Lokales HTTP ohne Kundensicht, nur ein Backup-Listing oder eine nicht getestete Rücknahme sind gute Zwischenstände. Trag sie als offen ein und wiederhol genau den fehlenden Teil.
 
-## Extra: Services professionell anbieten
+## Zweiter Kundenauftrag: Das Wartungsfenster hat sich verschoben
 
-Du willst nach dem Kurs einen Schritt weitergehen? Erstelle einen **separaten** Plan für einen zweiten Dienst: Wer hat Zugriff? Wie bekommt er TLS? Wie erkennst du einen Fehler, was sicherst du, und wie stellt jemand ohne dich wieder her? Vergleiche statisches Serving, einen Reverse Proxy vor einer Anwendung und eine Anwendung mit Datenbank. Besonderheit bei Datenbanken: Eine laufende Datenbank kopierst du nicht einfach wie die statische HTML-Datei; nimm eine getestete, unterstützte Backup-Methode des Datenbanksystems.
+Bei der Statusseite hattest du es mit Dateien zu tun. Der nächste Admin muss eine **Anwendung** betreiben: nginx leitet Anfragen an einen getrennten systemd-Dienst weiter und die Seite liest ihre Meldung aus dessen API. [Nimm den zweiten Kundenauftrag an](../14-change/), sobald du die acht Kernnachweise hast. Er hat eine eigene Abnahme: erwarteter Inhalt aus Kundensicht, nachvollziehbarer Change und belegter Rollback.
+
+**Unabhängige Variante:** Nimm nach dem Übungsdurchlauf einen neuen Auftrag: Das Fenster verschiebt sich auf einen anderen Tag, der Link bleibt gleich. Geh nur mit deinem Runbook vor. Der Kunde sieht zuerst die neue Meldung und nach deiner Rücknahme wieder die alte. Protokolliere, welcher konkrete Wert im Body den Unterschied beweist. Ein grüner Port reicht nicht.
+
+**Übertrag auf einen echten Kunden:** Zeichne, wer zugreifen soll, wo TLS terminiert, wem die Daten gehören und wohin ein Alarm geht. Bei später zusätzlich angebundener Datenbank brauchst du eine unterstützte Backup-Methode des Datenbanksystems. Eine laufende Datenbank kopierst du nicht einfach wie die statische HTML-Datei.
 
 <Quiz question="Der Kunde erreicht die Seite nach dem Reboot, aber das einzige Backup liegt in derselben VM. Wie formulierst du die Übergabe?" options={[
   {text:"Alles betriebsbereit inklusive Wiederherstellung.", feedback:"Der Dienst läuft. Ein Verlust dieser VM würde aber auch die einzige Sicherung treffen."},
   {text:"Kundenzugriff nach Reboot belegt; externe Sicherung und Restore-Abnahme offen.", correct:true, feedback:"Das ist eine brauchbare Übergabe: Sie bewahrt den erreichten Stand und gibt dem nächsten Admin eine klare Aufgabe."},
   {text:"Der Reboot-Test zählt erst, wenn das Backup fertig ist.", feedback:"Das sind zwei unabhängige Nachweise. Du kannst einen dokumentieren und den anderen gezielt nachholen."}
 ]} />
+
+<RockyProgress lesson="12-capstone" evidence="Hake die acht Abnahmepunkte erst ab, nachdem du Belege gesammelt hast. Gib deine Übergabe jemandem oder prüfe sie selbst später in einer frischen Sitzung." />
 
 [Zurück zur Kursübersicht](../)

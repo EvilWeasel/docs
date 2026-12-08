@@ -1,4 +1,5 @@
 ---
+import RockyProgress from "./RockyProgress.astro";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const root = `${base}/linux/rocky`;
 const tracks = [
@@ -13,12 +14,13 @@ const tracks = [
   ] },
 ];
 ---
+<RockyProgress>
 <div class="academy not-content">
   <header class="academy-brief">
     <div><p class="eyebrow"><span aria-hidden="true"></span> EVILDOCS / LINUX OPERATIONS LAB</p>
     <p class="mission">Ein Server. Ein Kunde.<br />Ein Dienst, der bleiben soll.</p>
-    <p>Nordstern braucht eine interne Statusseite. Du baust sie auf einem frischen Rocky Linux auf und übergibst sie so, dass jemand anderes sie morgen übernehmen kann.</p>
-    <a class="start" href={`${root}/01-install/`}>Mit der VM anfangen <span aria-hidden="true">→</span></a></div>
+    <p>Nordstern braucht eine interne Statusseite. Du baust sie auf Rocky Linux auf, hältst sie nach Ausfällen am Laufen und lieferst später echte Wartungsmeldungen aus einem eigenen Dienst aus.</p>
+    <a class="start" href={`${root}/01-install/`} data-progress-primary><span data-progress-primary-label>Mit der VM anfangen</span><span aria-hidden="true">→</span></a></div>
     <div class="topology" aria-label="Kursaufbau: Client prüft den Rocky-Linux-Server. Server sichert auf separates Ziel.">
       <span>01 / CLIENT</span><strong>Dein Rechner</strong><i aria-hidden="true">↓ <span>prüft HTTP</span></i>
       <span>02 / SERVER</span><strong>srv1<span> · Rocky Linux 9</span></strong><i aria-hidden="true">↓ <span>sichert</span></i>
@@ -26,17 +28,26 @@ const tracks = [
     </div>
   </header>
   <div class="academy-stats"><span><strong>12</strong> Lektionen</span><span><strong>12–16 h</strong> Richtwert</span><span><strong>Einsteiger</strong> Niveau</span></div>
+  <aside class="academy-progress" data-progress-control hidden aria-label="Dein Lernstand">
+    <div><p class="eyebrow">WERKSTATTLOG</p><p><strong data-progress-label>0 / 12 Kernübungen ausprobiert</strong></p><progress aria-label="Ausprobierte Kernübungen" value="0" max="12" data-progress-meter></progress><p class="academy-progress__hint" data-progress-benefit></p></div>
+    <a class="academy-progress__resume" href={`${root}/01-install/`} data-progress-next data-finish-url={`${root}/14-change/`}>Erste Übung →</a>
+  </aside>
   <div class="academy-routes" aria-label="Kursplan">
     {tracks.map(({title, description, mark, lessons}) => (
       <section>
         <header><p class="eyebrow">ETAPPE {mark}</p><h2>{title}</h2><p>{description}</p></header>
         <ol>{lessons.map(([slug, name, duration]) => (
-          <li><a href={`${root}/${slug}/`}><strong>{name}</strong><span>{duration}</span></a></li>
+          <li><a data-core-lesson={slug} href={`${root}/${slug}/`}><strong>{name}</strong><span>{duration}<span class="academy-done" data-progress-state hidden> · Erprobt</span></span></a></li>
         ))}</ol>
       </section>
     ))}
   </div>
+  <section class="academy-dispatch" aria-label="Weitere Praxistickets">
+    <div><p class="eyebrow">NEUES TICKET / CHANGE NS-014</p><h2>„Das Wartungsfenster hat sich verschoben.“</h2><p>Die Seite bleibt online. Du stellst eine kleine Anwendung hinter nginx bereit, lieferst die neue Uhrzeit aus und zeigst, dass du den Change zurücknehmen kannst.</p><a href={`${root}/14-change/`}>Zum zweiten Kundenauftrag <span aria-hidden="true">→</span></a></div>
+    <div><p class="eyebrow">STÖRUNGSSIMULATION</p><h2>Falsche Seite, grüner Monitor</h2><p>Übe die Fehlersuche im Browser. Keine VM nötig.</p><a href={`${root}/11-incident/#störungssimulation`}>Störung übernehmen <span aria-hidden="true">→</span></a></div>
+  </section>
 </div>
+</RockyProgress>
 <style>
 .academy { --lab-ink: var(--sl-color-white); --lab-dim: var(--sl-color-gray-2); --lab-accent: var(--sl-color-accent-high); color:var(--lab-ink); margin-block:1.55rem 2rem; }
 .academy-brief { padding:clamp(1.05rem,3vw,2rem); display:grid; grid-template-columns: minmax(0,1.3fr) minmax(0,.7fr); gap:clamp(1rem,3vw,2rem); align-items:center; background:var(--docs-panel); border:1px solid var(--docs-outline); border-top:.24rem solid var(--lab-accent); border-radius:1rem 1rem .35rem .35rem; }
@@ -55,6 +66,16 @@ const tracks = [
 .academy-stats span { display:grid; padding:.7rem; color:var(--lab-dim); font-size:.78rem; }
 .academy-stats span+span { border-inline-start:1px solid var(--docs-outline); }
 .academy-stats strong { color:var(--lab-ink); font-size:1.05rem; }
+.academy-progress:not([hidden]) { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) max-content; gap:.8rem; padding:.9rem; margin-top:1rem; border:1px solid var(--docs-outline); border-radius:.62rem; }
+.academy-progress__hint { color:var(--lab-dim); font-size:.82rem; }
+.academy-progress progress { display:block; accent-color:var(--sl-color-text-accent); margin-block:.45rem; width:min(100%,19rem); height:.65rem; }
+.academy-progress__resume, .academy-dispatch a { color:var(--lab-accent); text-underline-offset:.2em; font-weight:720; }
+.academy-routes a .academy-done { color:var(--lab-accent); }
+.academy-routes a .academy-done[hidden] { display:none; }
+.academy-routes a[data-done] strong::before { content:"✓ "; color:var(--lab-accent); }
+.academy-dispatch { display:grid; grid-template-columns:1.3fr 1fr; gap:1rem; margin-top:1.35rem; padding:clamp(.95rem,2vw,1.6rem); border:1px solid var(--docs-outline); border-inline-start: .25rem solid var(--lab-accent); border-radius:.65rem; background:var(--docs-panel); }
+.academy-dispatch h2 { font-size:1.28rem; line-height:1.22; margin-block:.3rem; }
+.academy-dispatch p:not(.eyebrow) { color:var(--lab-dim); margin-block:.45rem .7rem; }
 .academy-routes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; margin-top:1.3rem; }
 .academy-routes section { border:1px solid var(--docs-outline); border-radius:.6rem; background:var(--docs-panel); }
 .academy-routes section header { padding:.85rem; min-height:9.2rem; }
@@ -65,5 +86,5 @@ const tracks = [
 .academy a:focus-visible { outline:.16rem solid var(--lab-accent); outline-offset:.16rem; }
 .academy-routes a:hover { background:var(--sl-color-bg); color:var(--lab-accent); }
 @media(max-width: 760px) { .academy-routes { grid-template-columns:1fr; } .academy-routes section header { min-height:0; } }
-@media(max-width: 510px) { .academy-brief { grid-template-columns:1fr; } .topology { font-size:.79rem; } }
+@media(max-width: 510px) { .academy-brief, .academy-progress:not([hidden]), .academy-dispatch { grid-template-columns:1fr; } .academy-dispatch > div+div { border-top:1px solid var(--docs-outline); padding-top:1rem; } .topology { font-size:.79rem; } }
 </style>

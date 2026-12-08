@@ -4,6 +4,7 @@ description: Unterscheide Dateien, Dateisysteme und Mountpoints und löse ein Ka
 sidebar:
   order: 13
 ---
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 
 **Bonus-Ticket:** Nordstern möchte künftig monatliche Exporte behalten. Bevor du „mehr Platte“ beantragst, klärst du, **welches** Dateisystem voll ist und **was** darauf den Platz belegt. Übe das mit einer kleinen Image-Datei. Deine echten virtuellen Disks werden nicht formatiert.
@@ -66,5 +67,7 @@ In einem echten Change entscheidest du bewusst zwischen eigener Partition, LVM-V
   {text:"Den Export trotzdem starten und nur die Dateigröße beobachten.",feedback:"Die Datei landet dann womöglich auf dem Root-Dateisystem und füllt es."},
   {text:"Den Ordner erneut mit mkdir anlegen.",feedback:"Ein neues Verzeichnis stellt das Dateisystem nicht wieder her."}
 ]} />
+
+<RockyProgress lesson="13-storage" evidence="Zeig beim erneuten Mounten dieselbe Testdatei. Benenne das Dateisystem und erkläre, wohin ein Job ohne eingebundenes Volume schreiben würde." />
 
 [Zurück zur Kursübersicht](../) · [Storage-Dokumentation für RHEL 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_file_systems/index)

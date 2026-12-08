@@ -15,6 +15,10 @@ import RockyCourse from "/src/components/RockyCourse.astro";
 
 Das ist ab jetzt dein Server. Du installierst ihn, erläuterst deine Entscheidungen und sammelst Belege für die Übergabe. Am Anfang heißt der Erfolg einfach: *Ich kann mich einloggen und weiß, auf welcher Maschine ich bin.* Am Ende reicht ein grüner Service-Status allein nicht mehr.
 
+## Dein Ziel ist ein Betriebsnachweis, kein Screenshot
+
+Am Ende beantwortest du drei Fragen: **Erreicht der Kunde die richtige Seite? Übersteht der Dienst Neustart und Ausfall? Kann jemand anderes ihn übernehmen?** Die Statusseite ist die kleinste Anwendung, an der du das üben kannst. Sobald das sicher sitzt, folgt der [zweite Kundenauftrag](./14-change/): ein eigener Dienst hinter nginx. Da zählt, ob nach einem Change wirklich die neue Wartungsmeldung ankommt, obwohl die Adresse gleich bleibt.
+
 ## Das brauchst du
 
 - Einen Rechner mit Virtualisierung, ungefähr **25 GB freien Speicher** und **4 GB RAM für die VM** als komfortable Empfehlung. Auf einem Rechner mit ARM-Prozessor brauchst du ein dazu passendes Image und einen kompatiblen Hypervisor.
@@ -28,6 +32,16 @@ Das ist ab jetzt dein Server. Du installierst ihn, erläuterst deine Entscheidun
 2. **Lies die Lösung erst nach deinem Versuch.** Im Quiz bekommst du zu jeder Antwort eine Begründung. Die Excalidraw-Skizzen kannst du öffnen und selbst beschriften.
 3. **Behalte dieselbe VM.** Die Labs bauen aufeinander auf. Wenn du eine Etappe unterbrichst, notiere den letzten erfolgreichen Test. Für die Wiederherstellungsübung brauchst du später zusätzlich eine Kopie außerhalb der VM.
 4. **Schreib auf, was offen bleibt.** „HTTP intern geprüft; TLS für den öffentlichen Betrieb noch offen“ ist eine brauchbare Übergabe. „Sieht gut aus“ hilft dem nächsten Admin nicht.
+
+### Zehn Minuten beim nächsten Einstieg
+
+Probier einen Check aus der letzten Etappe, **ohne die Lösung zu öffnen**:
+
+- **Nach der Werkbank:** Finde eine Datei und sag voraus, wer sie lesen darf. Dann prüfe es mit der richtigen Rolle.
+- **Nach dem ersten Dienst:** Zeig zuerst die Kundensicht und dann den Listener. Erkläre, warum beides nötig ist.
+- **Nach dem Betrieb:** Notiere vor dem Restore, welche Kopie du verwenden wirst und wie du erkennst, dass genau sie funktioniert.
+
+Im Werkstattlog hältst du nur fest, was du selbst ausprobiert hast. Es bleibt in diesem Browser; für Befehle und Belege ist dein eigenes Logbuch der richtige Ort.
 
 Wenn du schon Linux nutzt, steig über die [Abnahmekriterien des Abschlussprojekts](./12-capstone/) ein und hol gezielt nach, was du noch nicht zeigen kannst. Die älteren Unterrichtsblätter bleiben separat als Nachschlagewerk erhalten.
 

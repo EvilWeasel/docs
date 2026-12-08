@@ -5,6 +5,7 @@ sidebar:
   order: 6
 ---
 
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 
 Ein Dienst mit grünem Häkchen ist nicht automatisch ein funktionierendes Produkt. Und ein Dienst, der gerade läuft, kann nach einem Neustart trotzdem fehlen. Für Nordstern brauchst du dafür drei getrennte Antworten: **Läuft er? Startet er beim Boot? Liefert er, was der Kunde braucht?**
@@ -145,3 +146,5 @@ find . -maxdepth 1 -name '*.log' -type f -print0 | xargs -0 -r wc -l
 Beim echten Webdienst kommt als fünfter Punkt die Sicht des Kunden hinzu: Eine HTTP-Anfrage muss den **richtigen Inhalt** liefern.
 
 Weiter: [Den ersten Kundendienst bereitstellen](../07-web/). Zum Nachschlagen: [systemd und Journal unter Enterprise Linux 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/configuring_basic_system_settings/index).
+
+<RockyProgress lesson="06-services" evidence="Zeig den Fehler der Test-Unit im Journal, korrigiere genau die Ursache und belege einen neuen erfolgreichen Start der gleichen Unit." />

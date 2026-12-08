@@ -4,6 +4,8 @@ description: "Analysiere einen realistischen Ausfall mit unvollständigen Inform
 sidebar:
   order: 11
 ---
+import RockyProgress from "/src/components/RockyProgress.astro";
+import IncidentConsole from "/src/components/IncidentConsole.astro";
 import Quiz from "/src/components/Quiz.astro";
 export const file = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/rocky-lab/incident-dossier.txt`;
 
@@ -53,5 +55,13 @@ Nach der Wiederherstellung ergänzt du Uhrzeit und Beleg, und bei einem echten V
   {text:"Auf srv1 die Firewall komplett deaktivieren.", feedback:"Der Client hat den neuen Server bereits erreicht. Eine pauschal offene Firewall repariert keinen DNS-Eintrag."},
   {text:"Den Incident schließen, weil die neue Adresse direkt funktioniert.", feedback:"Der Kunde benutzt den Namen. Sein normaler Zugangsweg ist noch nicht wiederhergestellt."}
 ]} />
+
+## Störungssimulation
+
+In der Akte oben war es DNS. In diesem zweiten Ticket bekommst du stattdessen eine erreichbare Seite mit falschem Inhalt. Entscheide jedes Mal, welche Beobachtung dir mehr bringt als ein Restart.
+
+<IncidentConsole />
+
+<RockyProgress lesson="11-incident" evidence="Begründe anhand der Akte, auf welcher Schicht die Störung liegt. Schreibe ein kurzes Kundenupdate und nenne den Test, mit dem du die Wiederherstellung bestätigst." />
 
 **Weiter:** [Abschlussprojekt und Übergabe](../12-capstone/)

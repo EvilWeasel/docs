@@ -5,6 +5,7 @@ sidebar:
   order: 1
 ---
 
+import RockyProgress from "/src/components/RockyProgress.astro";
 import Quiz from "/src/components/Quiz.astro";
 
 **Ticket NORD-01:** Nordstern braucht eine interne Statusseite. Es gibt noch keinen Server. Du baust einen, auf dem du auch dann noch arbeiten kannst, wenn die Netzwerkkonfiguration später danebenliegt: über die VM-Konsole.
@@ -103,5 +104,7 @@ Schreib für dich vier Zeilen: Distribution, Hostname, Login, Netzmodus. So knap
 Wenn du keinen Snapshot machen konntest, lass die letzte Zeile weg. Schreib nur auf, was tatsächlich passiert ist.
 
 </details>
+
+<RockyProgress lesson="01-install" evidence="Zeig in der VM-Konsole Rocky 9 und den Hostnamen srv1. Melde dich mit deinem normalen Konto an und prüfe, ob sudo funktioniert." />
 
 **Weiter:** [Dateien, Shell und Pipes](../02-shell/). Bevor das Lab einen Dienst bereitstellt, bringen wir es im [Paketkapitel](../04-packages/) auf einen aktuellen Stand.

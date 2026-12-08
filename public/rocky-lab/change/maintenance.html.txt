@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wartung · Nordstern intern</title>
+<style>
+  :root{color-scheme:light dark;--bg:#101915;--surface:#182620;--ink:#f2f6f1;--muted:#a9bcaf;--line:#3a5146;--accent:#a9e5c4}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.6 system-ui,sans-serif}
+  main{max-width:42rem;margin:auto;padding:2.75rem clamp(1.15rem,4vw,2rem)}
+  .tag{font:.78rem/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.14em;color:var(--accent)}
+  h1{font-size:clamp(2rem,7vw,3.8rem);line-height:1.04;margin:.6rem 0 1.3rem}
+  a{color:var(--accent)}
+  .notice{border:1px solid var(--line);border-left:.25rem solid var(--accent);border-radius:.65rem;background:var(--surface);padding:1rem 1.25rem}
+  #state{font-weight:750;color:var(--accent);margin-bottom:.2rem}
+  #summary{font-size:1.125rem;margin:.5rem 0}
+  dl{display:grid;grid-template-columns:max-content 1fr;gap:.24rem .75rem;margin:.85rem 0}
+  dt{color:var(--muted)}
+  dd{margin:0;overflow-wrap:anywhere}
+  button{font:inherit;border:1px solid var(--line);color:var(--ink);background:var(--surface);border-radius:.4rem;padding:.4rem .8rem;cursor:pointer}
+  :focus-visible{outline:.16rem solid var(--accent);outline-offset:.15rem}
+  [hidden]{display:none}
+  .actions{margin-top:1.2rem;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+</style>
+<main>
+  <div class="tag">Nordstern intern · Service Desk</div>
+  <h1>Wartungsfenster</h1>
+  <section class="notice" aria-label="Aktuelle Wartungsmeldung">
+    <div id="state" role="status">Die Wartungsmeldung benötigt JavaScript.</div>
+    <p id="summary"></p>
+    <dl id="details" hidden>
+      <dt>Ticket</dt><dd id="ticket"></dd>
+      <dt>Beginn</dt><dd id="starts"></dd>
+      <dt>Ende</dt><dd id="ends"></dd>
+    </dl>
+    <noscript><p>Die <a href="/api/status">Rohdaten der Wartungsmeldung</a> sind direkt abrufbar.</p></noscript>
+  </section>
+  <div class="actions">
+    <button id="refresh" type="button" hidden>Aktualisieren</button>
+    <a href="/">Zur statischen Statusseite</a>
+  </div>
+</main>
+<script>
+  const byId = (id) => document.getElementById(id);
+  const states = new Map([
+    ["planned","Geplant"], ["in_progress","Läuft"], ["completed","Abgeschlossen"],
+  ]);
+  const time = new Intl.DateTimeFormat("de-DE", {dateStyle:"medium", timeStyle:"short", timeZone:"UTC"});
+  const refresh = byId("refresh");
+  refresh.hidden = false;
+  async function loadNotice() {
+    refresh.disabled = true;
+    byId("state").textContent = "Wartungsmeldung wird geladen …";
+    byId("summary").textContent = "";
+    byId("details").hidden = true;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+      const result = await fetch("/api/status", {cache:"no-store", signal:controller.signal});
+      if (!result.ok) throw new Error("Status " + result.status);
+      const data = await result.json();
+      const label = states.get(data?.state);
+      if (!label || typeof data?.summary !== "string" || typeof data?.ticket !== "string")
+        throw new Error("Malformed notice");
+      byId("starts").textContent = time.format(new Date(data.starts_at)) + " UTC";
+      byId("ends").textContent = time.format(new Date(data.ends_at)) + " UTC";
+      byId("ticket").textContent = data.ticket;
+      byId("summary").textContent = data.summary;
+      byId("details").hidden = false;
+      byId("state").textContent = "Status: " + label;
+    } catch {
+      byId("state").textContent = "Wartungsmeldung gerade nicht verfügbar.";
+      byId("summary").textContent = "Versuche es erneut oder nutze die statische Statusseite.";
+    } finally {
+      clearTimeout(timeout);
+      refresh.disabled = false;
+    }
+  }
+  refresh.addEventListener("click", loadNotice);
+  loadNotice();
+</script>
+</html>
