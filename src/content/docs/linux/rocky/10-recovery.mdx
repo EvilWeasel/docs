@@ -31,35 +31,87 @@ ls -lh "$backup" "$backup.sha256"
 
 `sudo` braucht tar zum Lesen der Konfiguration. Die Umleitung gehört deiner Shell: Das Archiv landet trotzdem mit deinem Benutzer und dank `umask` privat. Behalte nur erfolgreich erzeugte Archive. Eine Prüfsumme entdeckt Schäden beim Kopieren; sie sagt allein nichts über manipulierte Quellen oder einen erfolgreichen Restore aus.
 
-Kopiere **beide Dateien** jetzt auf ein separates Ziel. Zum Beispiel eine zweite Test-VM, einen Host-Ordner über die Dateifreigabe deines Hypervisors oder ein externes Laufwerk. Bei echtem Kundenmaterial braucht dieses Ziel Zugriffsschutz und Verschlüsselung. Prüfe auf dem Ziel die Kopie: Wechsle ins Verzeichnis, in dem **beide** Dateien liegen, und führe `sha256sum --check DATEINAME.tar.gz.sha256` mit dem konkreten Namen aus. Nutze diese wieder eingelesene Kopie für den Test.
+## 2. Die Kopie vom Host zurückholen
 
-## 2. Erst im Staging öffnen
+Schreib den exakten Dateinamen aus Schritt 1 auf (zum Beispiel `nordstern-20261208T090000Z.tar.gz`). Lege **auf deinem Rechner außerhalb der VM** einen privaten Ordner für das Archiv und die Prüfsumme an. Für diese Übung nutzt du dieselbe Verbindung und denselben Schlüssel wie in [Lektion 05](../05-network/). Bei direktem Zugang ersetzt du Port und Adresse durch deine Werte.
+
+Starte **auf deinem Rechner** SFTP:
 
 ```bash
-# backup zeigt auf die geprüfte, lokal zugängliche Kopie.
-restore=$(mktemp -d)
-tar --no-same-owner --no-same-permissions -xzf "$backup" -C "$restore"
-find "$restore" -type f -print
-diff -u /var/www/nordstern/index.html "$restore/var/www/nordstern/index.html"
+sftp -o IdentitiesOnly=yes -i ~/.ssh/nordstern_ed25519 -P 2222 adminlab@127.0.0.1
 ```
+
+Am `sftp>`-Prompt: `cd` wechselt das Verzeichnis auf der **VM**, `lcd` das auf deinem **Rechner**. Ersetze den Beispielpfad und den Archivnamen in **allen** Zeilen durch deine Werte. Auf Windows kannst du für `lcd` zum Beispiel `"C:/Users/DEINNAME/nordstern-offvm"` verwenden, wenn du den Ordner dort angelegt hast.
+
+```text
+lcd "/PFAD/ZU/DEINEM/HOST-ORDNER"
+cd nordstern-backup
+get nordstern-20261208T090000Z.tar.gz
+get nordstern-20261208T090000Z.tar.gz.sha256
+lls
+bye
+```
+
+Prüfe, dass beide Dateien im Host-Ordner liegen. Bei echtem Kundenmaterial braucht dein Sicherungsziel passende Zugriffsrechte, Verschlüsselung und eine Aufbewahrungsregel. Ein persönlicher Laptop ist nicht automatisch ein geeigneter Backup-Speicher.
+
+Lege **auf srv1** einen neuen, leeren Ordner für die Rückkopie an. Notiere den vollständigen Pfad, den der Befehl ausgibt:
+
+```bash
+mktemp -d "$HOME/nordstern-restore-inbox.XXXXXXXX"
+```
+
+Starte **auf deinem Rechner** denselben SFTP-Befehl erneut. Nutze diesmal den ausgegebenen VM-Pfad und lade die **Host-Dateien** hinein:
+
+```text
+lcd "/PFAD/ZU/DEINEM/HOST-ORDNER"
+cd /PFAD/AUS/MKTEMP
+put nordstern-20261208T090000Z.tar.gz
+put nordstern-20261208T090000Z.tar.gz.sha256
+ls
+bye
+```
+
+## 3. Rückkopie prüfen und im Staging öffnen
+
+Setze **auf srv1** beide Werte neu. Das funktioniert auch in einer frischen Shell und greift nicht auf das ursprüngliche Archiv zu. Starte erst nach dem Erfolgsmarker mit dem Drill.
+
+```bash
+inbox=/PFAD/AUS/MKTEMP
+archive=nordstern-20261208T090000Z.tar.gz
+if restore=$(mktemp -d) &&
+   (cd "$inbox" && sha256sum --check -- "$archive.sha256") &&
+   tar -tzf "$inbox/$archive" &&
+   tar --no-same-owner --no-same-permissions -xzf "$inbox/$archive" -C "$restore" &&
+   test -s "$restore/var/www/nordstern/index.html"; then
+  printf 'Rückkopie geprüft: %s\nStaging: %s\n' "$inbox/$archive" "$restore"
+else
+  unset restore
+  printf 'Rückkopie nicht einsatzbereit. Dateien und Prüfsumme kontrollieren.\n' >&2
+fi
+```
+
+Notiere Archivname, Speicherort außerhalb der VM und Ergebnis der Prüfsumme. Wenn du nicht zurückkopiert hast, ist es kein Test der externen Sicherung. Ein Host-Ordner liegt zwar außerhalb der VM, kann aber auf demselben physischen Laufwerk liegen. Für Schutz vor einem Laufwerksausfall brauchst du ein davon unabhängiges Ziel.
 
 Du verwendest hier ausschließlich dein selbst erstelltes Archiv. Prüfe den Inhalt und die Dateiliste, bevor du etwas in den Dienst übernimmst. Bei einem fremden oder unbekannten Archiv ist das kein Freifahrtschein zum Entpacken auf dem Server.
 
-## 3. Restore-Drill: Eine verlorene Datei wiederbringen
+## 4. Restore-Drill: Eine verlorene Datei wiederbringen
 
 **Nur in der Kurs-VM**, mit vorhandenem Backup und dem Staging-Verzeichnis aus Schritt 2. Überprüfe, dass `index.html` in der Kopie existiert. Verschiebe dann nur die Live-Datei in dein privates Staging-Verzeichnis und beobachte den fehlgeschlagenen HTTP-Test. Stelle sie aus dem Archiv-Staging wieder her.
 
 ```bash
-old="$restore/index.html.before-drill"
-test -s "$restore/var/www/nordstern/index.html" && \
-  sudo mv /var/www/nordstern/index.html "$old"
-# Erwartet: Fehler beim HTTP-Abruf, z. B. 403 ohne Index/Directory Listing.
-curl --fail --max-time 5 http://127.0.0.1/
-
-sudo install -o root -g root -m 0644 \
-  "$restore/var/www/nordstern/index.html" /var/www/nordstern/index.html
-sudo restorecon -v /var/www/nordstern/index.html
-curl --fail --max-time 5 http://127.0.0.1/ | grep -F Nordstern
+if [[ -n ${restore:-} && -s "$restore/var/www/nordstern/index.html" ]]; then
+  old="$restore/index.html.before-drill"
+  if sudo mv -- /var/www/nordstern/index.html "$old"; then
+    # Erwartet: HTTP-Fehler, z. B. 403 ohne Index/Directory Listing.
+    curl --fail --max-time 5 http://127.0.0.1/
+    sudo install -o root -g root -m 0644 \
+      "$restore/var/www/nordstern/index.html" /var/www/nordstern/index.html &&
+      sudo restorecon -v /var/www/nordstern/index.html &&
+      curl --fail --max-time 5 http://127.0.0.1/ | grep -F Nordstern
+  fi
+else
+  printf 'Kein geprüftes Staging. Live-Datei bleibt unangetastet.\n' >&2
+fi
 ```
 
 Wenn die Wiederherstellung scheitert, spiel nicht an SELinux herum. Hol zuerst die ursprüngliche Seite mit `sudo mv -- "$old" /var/www/nordstern/index.html` zurück und kontrolliere das Label mit `ls -Z`. Die bisherige Datei liegt im privaten Staging-Verzeichnis, nicht im Webroot. Für den Nachweis genügen die Uhrzeiten und der erfolgreiche Body-Test.
