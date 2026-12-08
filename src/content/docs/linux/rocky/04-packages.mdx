@@ -1,0 +1,104 @@
+---
+title: "04 · Pakete, Updates und Neustarts"
+description: "Verwende Rocky-Repositories, prüfe Herstellerhinweise und zeig nach dem Wartungsfenster, was wirklich läuft."
+sidebar:
+  order: 4
+---
+
+import Quiz from "/src/components/Quiz.astro";
+
+**Ticket NORD-04:** Vor der ersten Service-Installation will Nordstern wissen: Von wo kommen die Pakete, welche Sicherheitsupdates sind offen und woran erkennt man nach einem Neustart, dass er erfolgreich war?
+
+Das übst du heute auf der eigenen VM. Dort darfst du in Ruhe neu starten. Beim Kunden gehört eine mögliche Unterbrechung ins Wartungsfenster. Rechne mit 45–60 Minuten plus Downloads.
+
+## DNF und RPM: zwei Ansichten desselben Systems
+
+Ein RPM ist ein Paketformat. Das Programm `rpm` kann die lokale Paketdatenbank befragen: Was ist installiert, wo liegen die Dateien, wem gehört dieser Pfad? **DNF** kennt zusätzlich die Repositories und die Abhängigkeiten. Installieren und aktualisieren erledigst du damit im normalen Betrieb.
+
+```bash
+dnf repolist --enabled
+dnf info tree
+sudo dnf install tree
+tree -L 1 "$HOME/nordstern"
+rpm -q tree
+rpm -qf "$(command -v tree)"
+rpm -ql tree | head -n 8
+```
+
+Der letzte Befehl zeigt die ersten acht installierten Pfade. `tree` ist für die Übung praktisch, aber nicht Teil unserer späteren Serverfunktion. Lies bei `dnf install` zuerst die geplante Transaktion (Paket, Version, Repo). `-y` macht daraus einen Blindflug, solange du noch lernst, die Tabelle zu lesen. Für einen freigegebenen und reproduzierbaren Ablauf kann Automatisierung sinnvoll sein.
+
+Rocky liefert die Basispakete und Anwendungen u. a. über **BaseOS** und **AppStream**. Ein Repo bringt nicht nur einmal eine Datei aufs Gerät. Es ist eine Quelle für künftige Updates. Zusätzliche Quellen nur angeben, wenn es einen konkreten Grund und eine verantwortliche Stelle dafür gibt. Lass die RPM-Paketprüfung aktiv (`gpgcheck=1` in üblichen Rocky-Repos). Bei einer unerwarteten Key-Abfrage vergleiche die Quelle mit den offiziellen Angaben, statt blind einen Schlüssel zu übernehmen oder `--nogpgcheck` zu nehmen. Die Prüfung deckt Herkunft und Integrität gemäß dem vertrauten Schlüssel ab; sie sagt nicht, dass die Software fehlerfrei ist.
+
+## Vor dem Patch: Was ist wirklich offen?
+
+```bash
+cat /etc/os-release
+uname -r
+rpm -q kernel-core
+sudo dnf --refresh check-update
+echo $?
+sudo dnf updateinfo list updates security
+```
+
+`check-update` mit Exit-Status **100** heißt „Updates verfügbar“. **0** heißt „keine Updates gefunden“, **1** meldet einen Fehler. Die Ausgabe und der Status gehören zusammen. Ein DNS- oder Repository-Fehler ist kein Security-Befund „alles aktuell“. Bei `updateinfo` arbeiten wir mit dem, was die **aktiven Repositories** als Advisory-Daten liefern; eine leere Tabelle ist kein Rundumschlag über alle CVEs und alle Softwarequellen.
+
+:::tip[Wenn die Versionsnummer schief aussieht]
+Enterprise-Distributionen pflegen oft Sicherheitsfixes als **Backports** in einer älteren Upstream-Version. „Versionsstring kleiner als bei GitHub“ reicht nicht als Beweis. Such in [Rockys Errata](https://errata.rockylinux.org/) nach der CVE und vergleiche das gefixte Paket für **deine Rocky-Hauptversion und Architektur** mit der Ausgabe von RPM. Die Release-Nummer nach dem Bindestrich gehört zum Vergleich.
+:::
+
+### Voller Baseline-Update oder nur Security?
+
+```bash title="Unsere frische Lab-VM auf Stand bringen"
+sudo dnf --refresh upgrade
+sudo dnf history list
+```
+
+Für die frische VM wollen wir den gewöhnlichen vollständigen Update-Stand. In einem echten Wartungsfenster hältst du dich an den freigegebenen Umfang. `sudo dnf --refresh upgrade --security` beschränkt die Auswahl auf Pakete mit passenden Sicherheits-Advisories; DNF löst zusätzlich notwendige Abhängigkeiten und kann neuere verfügbare Versionen wählen. Vor einer einzelnen gezielten Änderung gehört das Advisory selbst ins Ticket. Ein ungeprüftes `dnf history undo` ist kein verlässlicher Rollback für ein ganzes System: Alte Pakete können fehlen, und Daten oder Konfigurationen machen nicht automatisch die Zeitreise mit.
+
+Wenn DNF ein Repo wegen Namensauflösung nicht erreicht, prüf `ip route` und `getent ahosts download.rockylinux.org`. Das prüft Basisnetz und DNS, nicht sämtliche Mirror-Endpunkte. Wenn DNS klappt, nimm danach die konkrete URL aus DNF und die Fehlermeldung unter die Lupe. Kopier keine fremden Repository-URLs ins System, nur damit der Fehler verschwindet.
+
+## Eingespielt ist nicht geladen
+
+Ein aktualisierter Kernel liegt erst auf der Platte. `uname -r` verrät, welcher **läuft**. Laufende Programme können ebenso alte Bibliotheken geladen haben. DNF kann bei der Entscheidung helfen:
+
+```bash
+sudo dnf needs-restarting -r
+```
+
+Erscheint „No such command“, installiere aus den gewohnten Rocky-Repos `sudo dnf install dnf-plugins-core`. [needs-restarting](https://dnf-plugins-core.readthedocs.io/en/stable/needs_restarting.html) gibt mit `-r` einen Neustart-Hinweis. Das ist eine Heuristik, kein Test der Kundendienste. Wenn ein Kernel-Update ansteht oder der Hinweis einen Neustart empfiehlt, mach ihn jetzt kontrolliert in deiner VM. Wenn das Lab schon ganz aktuell ist, kannst du einen Routine-Neustart für die Übung machen, ohne in der Dokumentation ein Kernel-Update zu behaupten.
+
+```bash title="Lab: danach wieder an der VM-Konsole anmelden"
+sudo systemctl reboot
+```
+
+```bash title="Nach dem Neustart"
+hostnamectl --static
+uname -r
+rpm -q "kernel-core-$(uname -r)"
+uptime -s
+systemctl --failed
+ip -br addr
+```
+
+Zeigt `systemctl --failed` etwas an, lies den Status der konkreten Unit und notier den Grund. Die App haben wir noch nicht: Heute reichen Boot, Netzwerk und erfolgreiche Konsolenanmeldung. Später kommt ein echter Funktionscheck aus Kundensicht dazu. `active (running)` allein wird dann nicht reichen.
+
+<Quiz question="DNF hat einen neueren Kernel installiert; uname -r zeigt noch die alte Release. Welcher Nachweis zählt?" options={[
+  {text: "rpm -q kernel-core zeigt den neuen Eintrag, also ist der laufende Kernel aktualisiert.", feedback: "RPM belegt, was installiert ist. Es sagt nicht, welches Image der aktuelle Boot geladen hat."},
+  {text: "Das Wartungsfenster nutzen, neu starten und danach uname -r mit dem installierten Zielpaket vergleichen.", correct: true, feedback: "So siehst du die tatsächlich laufende Version. Prüfe danach zusätzlich, ob der Dienst wieder genutzt werden kann."},
+  {text: "Die alte Kernel-Version sofort entfernen, dann verwendet die Maschine die neue.", feedback: "Das wechselt keinen laufenden Kernel und kann einen brauchbaren Rücksprung kosten."}
+]} />
+
+## Werkstatt: Schließe das Ticket mit Belegen
+
+Erfasse in `~/nordstern/ops/wartung.txt`: Datum und Host, Kernel davor und danach, geplante und ausgeführte DNF-Transaktion, ob ein Neustart nötig oder nur zur Übung war, und was danach getestet wurde. Suche in den offiziellen Rocky-Errata ein beliebiges Rocky-9-Advisory zu einem Paket, das auf deinem Rechner installiert ist, etwa zum Kernel. Notiere Advisory-ID und Paket-Release. Wenn das Advisory eine andere Architektur, Produktversion oder Package-Variante betrifft, nimm ein passendes. Du musst für die Aufgabe keine ältere Software installieren.
+
+<details>
+<summary>Muster: Was macht die Notiz brauchbar?</summary>
+
+> srv1 / Datum, aktiver Kernel vorher: …, nachher: … . DNF-Transaktion Nr. … (oder: keine Updates angeboten); geplant und geprüft: offizielle Rocky-Repos. Neustart: … . Abnahme: an der VM-Konsole angemeldet, erwarteter Kernel läuft, Gast-IP vorhanden, keine fehlgeschlagenen Units (oder: konkreter Befund). Advisory: …; betroffene Paketfamilie …, gefixte RPM-Release … .
+
+Nicht „System ist sicher“, sondern „dieses Update und diese Prüfungen sind erledigt“. Wenn du vor dem Neustart die alte Release nicht notiert hast, ist „unbekannt“ ehrlicher als Raten.
+
+</details>
+
+**Weiter:** [Netzwerk verstehen und diagnostizieren](../05-network/).

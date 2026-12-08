@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 634" role="img">
+<title>Rechte: Welche Klasse?</title><desc>Linux-Dateirechte für Eigentümer, Gruppe und andere Nutzer sowie Verzeichnis-Rechte.</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M1 1L5 3.5 1 6" fill="none" stroke="#3f5b62" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="0.85" fill="#ccdcda"/></pattern></defs>
+<rect width="360" height="634" fill="#f5faf9"/><rect width="360" height="634" fill="url(#grid)" opacity=".73"/>
+<rect x="0" y="0" width="360" height="5" rx="0" fill="#176856" stroke="transparent"/>
+<text x="18" y="26.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="780"><tspan x="18" dy="0">NORDSTERN / ZUGRIFF / 02</tspan></text>
+<text x="18" y="55.64" fill="#132e32" font-family="system-ui, sans-serif" font-size="24" font-weight="800"><tspan x="18" dy="0">Rechte: Welche Klasse?</tspan></text>
+<text x="18" y="79.03999999999999" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="14" font-weight="500"><tspan x="18" dy="0">Genau ein Block zählt: Owner, Group, Other.</tspan></text>
+<rect x="18" y="96" width="324" height="51" rx="10" fill="#163338" stroke="transparent"/>
+<text x="31" y="113.32" fill="#aae0d0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="31" dy="0">DATEI: notizen.txt</tspan></text>
+<text x="31" y="135.76" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="16" font-weight="700"><tspan x="31" dy="0">-rw-r-----   alice  webteam</tspan></text>
+<rect x="18" y="162" width="324" height="80" rx="10" fill="#deefe9" stroke="#176856"/>
+<text x="31" y="182.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="31" dy="0">01 · OWNER</tspan></text>
+<text x="31" y="208.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="31" dy="0">alice</tspan></text>
+<text x="31" y="229.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="31" dy="0">rw-  →  lesen + schreiben</tspan></text>
+<rect x="18" y="253" width="324" height="80" rx="10" fill="#e5eff9" stroke="#2d5a89"/>
+<text x="31" y="273.32" fill="#2d5a89" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="31" dy="0">02 · GROUP</tspan></text>
+<text x="31" y="299.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="31" dy="0">webteam</tspan></text>
+<text x="31" y="320.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="31" dy="0">r--  →  nur lesen</tspan></text>
+<rect x="18" y="344" width="324" height="80" rx="10" fill="#fff1d9" stroke="#875319"/>
+<text x="31" y="364.32" fill="#875319" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="31" dy="0">03 · OTHER</tspan></text>
+<text x="31" y="390.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="31" dy="0">übrige Nutzer</tspan></text>
+<text x="31" y="411.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="31" dy="0">---  →  kein Zugriff</tspan></text>
+<rect x="18" y="442" width="324" height="85" rx="10" fill="#ffffff" stroke="#466367"/>
+<text x="31" y="462.32" fill="#466367" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="31" dy="0">VERZEICHNISRECHTE</tspan></text>
+<text x="31" y="488.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="31" dy="0">x: den Pfad durchqueren</tspan></text>
+<text x="31" y="509.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="31" dy="0">r: Namen im Ordner auflisten</tspan></text>
+<rect x="18" y="541" width="324" height="79" rx="10" fill="#deefe9" stroke="transparent"/>
+<text x="30" y="561.18" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" font-weight="780"><tspan x="30" dy="0">LEAST PRIVILEGE</tspan></text>
+<text x="30" y="587.9" fill="#132e32" font-family="system-ui, sans-serif" font-size="15" font-weight="570"><tspan x="30" dy="0">Die Gruppe liest nur. Schreibrecht gibt’s</tspan><tspan x="30" dy="18.75">gezielt für die Aufgabe, nicht für alle.</tspan></text>
+</svg>

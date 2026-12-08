@@ -1,0 +1,33 @@
+---
+const cases = [
+  { title: "Kein DNS-Treffer", signal: "NAME", observation: "Browser: Name nicht gefunden. Lokaler HTTP-Check: erfolgreich.", next: "Auf dem betroffenen Client zuerst die Namensauflösung prüfen. Liefert sie keinen Datensatz, gibt es noch keinen HTTP-Request, den nginx beantworten könnte." },
+  { title: "Verbindung läuft in Timeout", signal: "NETZ", observation: "DNS liefert die richtige IP. Client: Timeout. Auf srv1 antwortet Loopback.", next: "Listener und Netzpfad vergleichen. Lauscht nginx auf dem erreichbaren Interface? Passt der NAT-Port zur VM und erlaubt die aktive Firewall-Zone den Traffic?" },
+  { title: "HTTP 200, falsche Seite", signal: "HTTP", observation: "Die Verbindung klappt. Die Antwort ist aber die nginx-Welcome-Page.", next: "Den wirksamen Virtual Host und Webroot mit nginx -T prüfen. Status 200 belegt, dass eine HTTP-Anwendung antwortet, aber nicht, dass die gewünschte Seite ausgewählt wurde." },
+];
+---
+<div class="rocky-triage not-content">
+  <p class="kicker">DIAGNOSEKARTE / 3 FÄLLE</p>
+  <p class="intro">Lies das Signal, nenne deinen ersten Test und klapp dann die Einordnung auf.</p>
+  {cases.map(({ title, signal, observation, next }) => (
+    <details>
+      <summary><span class="label">{signal}</span><strong>{title}</strong><span class="answer" aria-hidden="true">+</span></summary>
+      <div class="readout"><p>{observation}</p><p><strong>Zuerst:</strong> {next}</p></div>
+    </details>
+  ))}
+</div>
+<style>
+.rocky-triage { border:1px solid var(--docs-outline); border-radius:.72rem; color:var(--sl-color-white); background:var(--docs-panel); padding:clamp(.8rem,2.4vw,1.3rem); margin-block:1.55rem; }
+.kicker { font:700 .73rem var(--sl-font-mono); letter-spacing:.11em; color:var(--sl-color-accent-high); }
+.intro { margin-block:.45rem 1rem; color:var(--sl-color-gray-2); }
+details { border:1px solid var(--docs-outline); border-radius:.42rem; background:var(--sl-color-bg); }
+details+details { margin-top:.45rem; }
+summary { display:grid; grid-template-columns:4.3rem minmax(0,1fr) 1rem; place-items:center start; min-height:2.9rem; gap:.3rem; padding:.48rem .68rem; cursor:pointer; }
+summary::-webkit-details-marker { display:none; }
+summary:focus-visible { outline:.14rem solid var(--sl-color-accent-high); outline-offset:.12rem; }
+.label { color:var(--sl-color-accent-high); font:700 .71rem var(--sl-font-mono); letter-spacing:.065em; }
+.answer { color:var(--sl-color-accent-high); }
+details[open] .answer { transform:rotate(45deg); }
+.readout { padding:.64rem .72rem .8rem; border-top:1px solid var(--docs-outline); }
+.readout p+p { margin-top:.42rem; }
+.readout p:first-child { color:var(--sl-color-gray-2); }
+</style>

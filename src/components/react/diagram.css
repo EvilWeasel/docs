@@ -45,6 +45,12 @@
   width: 100%;
   isolation: isolate;
 }
+/* The taller course scenes need more room above the mobile toolbar. */
+@media (max-width: 39em) {
+  .lesson-diagram--tall .lesson-diagram__editor {
+    height: clamp(24rem, 70dvh, 39rem);
+  }
+}
 /* Starlight sets flow margins on content. Excalidraw manages its own layout. */
 .sl-markdown-content .lesson-diagram :is(.excalidraw, .excalidraw *) {
   margin-block: revert-layer;

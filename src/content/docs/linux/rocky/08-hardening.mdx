@@ -1,0 +1,180 @@
+---
+title: "08 · Hardening ohne Aussperren"
+description: "Setze enge Zugriffsregeln, behalte SELinux im Enforcement und triff eine begründete TLS-Entscheidung."
+sidebar:
+  order: 8
+---
+
+import Quiz from "/src/components/Quiz.astro";
+import Diagram from "/src/components/Diagram.astro";
+
+Die Seite ist erreichbar. Jetzt kommt der Teil, den man gern überspringt: **Erreichbar für wen, und mit welchen Rechten?** Bei Nordstern sind die Rollen simpel. Der Kunde liest, die Administration ändert, der Webdienst liest nur die Dateien, die er ausliefern soll.
+
+**Du bist fertig, wenn:** Du die gewollten Pfade belegen, SSH mit Schlüsseln absichern und deinen Rückweg erklären kannst. Plane 60 Minuten plus optional 25 Minuten für das TLS-Lab ein. Die HTTP-Seite bleibt im privaten Lab für spätere Übungen erreichbar.
+
+## 1. Drei Ebenen, drei Entscheidungen
+
+<Diagram
+  diagram="rocky-defense"
+  title="Drei getrennte Entscheidungen"
+  description="Firewalld entscheidet über den Netzpfad, Unix-Rechte über den Zugriff der Prozessidentität und SELinux zusätzlich über den erlaubten Zugriff zwischen Prozess und Dateityp."
+/>
+
+1. **Netz:** Privat erreichbar bedeutet: du kennst die freigegebenen Pfade und brauchst keine öffentliche Weiterleitung. Im Lab öffnet der Hypervisor Weiterleitungen nur auf `127.0.0.1` des Hosts.
+2. **Dateirechte:** Die Webserver-Worker brauchen keinen Schreibzugriff auf die statische Seite und gehören nicht in die Admin-Gruppe.
+3. **SELinux:** Auch wenn Unix-Rechte etwas erlauben, kann die Policy es ablehnen. Prüfe den Typ der Datei und den Kontext des Prozesses, bevor du über eine Freigabe nachdenkst.
+
+Auf `srv1`:
+
+```bash
+getenforce
+ps -eZ | grep '[n]ginx'
+ls -ldZ /var/www/nordstern
+ls -lZ /var/www/nordstern/index.html
+sudo ss -ltnp
+sudo firewall-cmd --get-active-zones
+```
+
+Der Zielzustand ist `Enforcing`; `Permissive` protokolliert, setzt die SELinux-Policy jedoch nicht durch. Falls deine Test-VM versehentlich permissiv ist, prüfe zuerst Webroot, Listener und Zugänge. Bei **temporär** permissivem Rocky und funktionierender Konsole kannst du für das Lab mit `sudo setenforce 1` auf Enforcing wechseln und HTTP sowie SSH erneut testen. Prüfe für den nächsten Boot außerdem `/etc/selinux/config`. Falls SELinux schon beim Boot deaktiviert wurde, ist das ein anderer Ausgangspunkt: Stärke zunächst die Lab-Baseline anhand der offiziellen Rocky/RHEL-Anleitung oder verwende die unveränderte Kurs-VM. `setenforce` kann deaktiviertes SELinux nicht einschalten.
+
+Bei einem Zugriffsfehler nach einer Änderung: Fehler erst beobachten, dann den Übungsstand zurücksetzen oder das Dateilabel mit `restorecon` korrigieren. Ist Audit aktiv, helfen `sudo ausearch -m AVC,USER_AVC -ts recent` und der NGINX-Error-Log bei der Eingrenzung. Eine Warnung allein rechtfertigt keine neue Policy. Häufig ist die richtige Lösung der vorgesehene Speicherort oder ein repariertes Label.
+
+## 2. SSH absichern: Erst den zweiten Schlüssel-Login beweisen
+
+Voraussetzung ist der erfolgreiche **separate** Schlüssel-Login aus [Modul 05](../05-network/). Lass VM-Konsole und bisherige Sitzung offen. Die folgenden Änderungen gelten für die dedizierte Lab-VM. Wenn mehrere Menschen auf einem echten Server arbeiten, prüfst du ihre vorgesehenen Zugänge vor dem Change ebenfalls.
+
+Schau zuerst nach, ob `sshd_config` seine Drop-ins einliest:
+
+```bash
+sudo grep -nEi '^[[:space:]]*(Include|Match)\b' /etc/ssh/sshd_config
+sudo ls -1 /etc/ssh/sshd_config.d
+```
+
+Rocky 9 nutzt normalerweise ein Include für `/etc/ssh/sshd_config.d/*.conf`. OpenSSH verwendet für die meisten Direktiven den zuerst gelesenen Wert; ein früher Name hilft nur, wenn der Include tatsächlich rechtzeitig ausgewertet wird. Falls du eine abweichende Installation oder eigene `Match`-Blöcke hast, erst die konkrete effektive Konfiguration verstehen.
+
+```bash
+sudo tee /etc/ssh/sshd_config.d/00-nordstern-lab.conf >/dev/null <<'SSH'
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+SSH
+
+sudo sshd -t
+sudo sshd -T | grep -E '^(authenticationmethods|pubkeyauthentication|passwordauthentication|kbdinteractiveauthentication|permitrootlogin) '
+```
+
+Erwartet: `publickey`, `pubkeyauthentication yes` sowie `no` bei Passwort, Keyboard-Interactive und Root-Login. `sshd -t` ist **Syntaxprüfung**, `sshd -T` die effektive **globale** Konfiguration. Ein eigener `Match`-Block kann abhängig von Benutzer und Quelladresse abweichen; dafür kann `sshd -T -C` mit dem realen Verbindungskontext helfen. Lade die Unit erst neu, wenn die Prüfungen passen:
+
+```bash
+sudo systemctl reload sshd
+```
+
+Wiederhole jetzt vom Client im **neuen Terminal** den Schlüsseltest aus Modul 05, ohne eine bestehende SSH-Verbindung wiederzuverwenden. Auf dem Server `hostname` und `id -un` bestätigen. Erst jetzt schließt du die alte Sitzung.
+
+<details>
+<summary>Rollback, wenn der neue Login scheitert</summary>
+
+Benutze die weiterhin offene Konsole. Benenne genau das neue Drop-in um, prüfe und lade neu. Die Datei bleibt als Diagnosebeleg vorhanden.
+
+```bash
+sudo mv /etc/ssh/sshd_config.d/00-nordstern-lab.conf \
+  /etc/ssh/sshd_config.d/00-nordstern-lab.conf.disabled
+sudo sshd -t && sudo systemctl reload sshd
+```
+
+Kontrolliere, ob du wieder wie zuvor verbinden kannst. Prüfe das SSH-Journal, die effektiven Einstellungen und die Schlüsselrechte, bevor du den Change erneut versuchst.
+
+</details>
+
+## 3. Wer darf überhaupt bis zum SSH-Server?
+
+Notiere für die aktive Zone, welche Freigaben es gibt. Für die reine NAT-VM reicht der **nur lokal am Host gebundene** Forward als Grenze nach außen im Lab; er ersetzt im produktiven Einsatz kein Managementnetz. Nutzt du stattdessen ein isoliertes, **direkt erreichbares** Lab-Netz mit stabiler Admin-Client-IP, kannst du eine allgemeine `ssh`-Freigabe auf diese Quelle reduzieren. Verwende nicht die IP, die du dir für den Client vorstellst: `printf '%s\n' "$SSH_CONNECTION"` in der funktionierenden SSH-Sitzung zeigt an erster Stelle die **am Server beobachtete** Client-IP. Hinter NAT kann das die gemeinsame NAT-Quelle sein, keine eindeutige Client-Identität.
+
+### Optional: Eine vorhandene SSH-Freigabe im direkten IPv4-Lab verengen
+
+Halte die Konsole offen. Setze `LAB_ZONE` wie in Modul 07 und ersetze `CLIENT_IP` durch **deine beobachtete, stabile IPv4-Adresse**. Das Beispiel `192.0.2.10` ist aus einem Dokumentationsnetz.
+
+```bash
+LAB_ZONE=public
+CLIENT_IP=192.0.2.10
+SSH_RULE="rule family=ipv4 source address=${CLIENT_IP}/32 service name=ssh accept"
+sudo firewall-cmd --zone="$LAB_ZONE" --list-all
+sudo firewall-cmd --zone="$LAB_ZONE" --add-rich-rule="$SSH_RULE"
+sudo firewall-cmd --zone="$LAB_ZONE" --remove-service=ssh
+```
+
+Jetzt den Schlüssel-Login vom vorgesehenen Client **neu** verbinden. Scheitert er, stelle aus der Konsole mit `sudo firewall-cmd --zone="$LAB_ZONE" --add-service=ssh` die vorherige allgemeine Laufzeitregel wieder her. Wenn alles passt und du ausschließlich diesen IPv4-Pfad vorgesehen hast, speichere dieselben beiden Änderungen dauerhaft:
+
+```bash
+sudo firewall-cmd --permanent --zone="$LAB_ZONE" --add-rich-rule="$SSH_RULE"
+sudo firewall-cmd --permanent --zone="$LAB_ZONE" --remove-service=ssh
+sudo firewall-cmd --permanent --zone="$LAB_ZONE" --list-all
+```
+
+Prüfe auch direkte Portfreigaben, andere aktive Zonen oder Policies, wenn weitere Interfaces beteiligt sind. Eine enge Regel macht eine zusätzliche breite Freigabe nicht enger. Für einen gewollten IPv6-Admin-Pfad brauchst du eine eigene passende Regel mit `family=ipv6`; kopiere nicht einfach die IPv4-Adresse. In einem realen Büro gehört die Quelle ins Managementnetz oder in ein entsprechend begrenztes VPN, nicht auf eine feste Heim-IP ohne Rückweg.
+
+## 4. TLS: Verschlüsselung ist nur die halbe Abnahme
+
+Für eine Kundenanwendung mit Logins oder vertraulichen Daten willst du TLS **und** eine verifizierte Identität. Verwende für einen legitimen, kontrollierten DNS-Namen eine vertrauenswürdige CA mit getesteter automatischer Verlängerung. In einem internen Netz kann das die Unternehmens-PKI sein, wenn die Client-Geräte ihrer CA bereits verwaltet vertrauen. Eine erfolgreich verschlüsselte Verbindung ohne belastbare Namens- und Zertifikatsprüfung ist keine saubere Übergabe.
+
+<details>
+<summary>Optionales Lab: HTTPS zusätzlich auf Loopback, mit echter Namensprüfung</summary>
+
+Nur für den Lernbetrieb und nur lokal auf `srv1`. Das Zertifikat gilt sieben Tage. Wir ersetzen HTTP nicht und öffnen Port 443 nicht für andere Rechner. In einem bereits genutzten SSL-Setup erst die vorhandenen Hosts und Dateien prüfen.
+
+```bash
+sudo dnf install openssl
+sudo sh -c 'umask 077; openssl req -x509 -newkey rsa:3072 -nodes -days 7 \
+  -keyout /etc/pki/tls/private/nordstern-lab.key \
+  -out /etc/pki/tls/certs/nordstern-lab.crt \
+  -subj /CN=nordstern.test -addext subjectAltName=DNS:nordstern.test'
+sudo restorecon -v /etc/pki/tls/private/nordstern-lab.key /etc/pki/tls/certs/nordstern-lab.crt
+sudo install -m 0644 /etc/pki/tls/certs/nordstern-lab.crt /var/tmp/nordstern-lab.crt
+```
+
+`-nodes` erstellt bewusst einen nicht passwortgeschützten **Server**-Key, damit der Dienst starten kann. `umask 077` hält ihn nur für Root lesbar; die zweite Kopie ist das öffentliche Zertifikat, nicht der Schlüssel.
+
+```bash
+sudo tee /etc/nginx/conf.d/nordstern-lab-tls.conf >/dev/null <<'NGINX'
+server {
+    listen 127.0.0.1:443 ssl;
+    server_name nordstern.test;
+    ssl_certificate /etc/pki/tls/certs/nordstern-lab.crt;
+    ssl_certificate_key /etc/pki/tls/private/nordstern-lab.key;
+    root /var/www/nordstern;
+    index index.html;
+}
+NGINX
+
+sudo nginx -t && sudo systemctl reload nginx
+curl -fsS --noproxy '*' --cacert /var/tmp/nordstern-lab.crt \
+  --resolve nordstern.test:443:127.0.0.1 https://nordstern.test/ | grep -F 'Nordstern'
+```
+
+Der Name in der URL bleibt `nordstern.test`; `--resolve` teilt curl lediglich für diesen Aufruf mit, an welche IP es verbinden soll. `--cacert` gibt nur diesem Aufruf das explizite Vertrauen. Ein Aufruf über `https://127.0.0.1/` passt dagegen nicht zum DNS-Namen im Zertifikat. Nutze kein `curl -k` als Abnahme.
+
+Wenn du die Erweiterung nicht weiter brauchst, entferne die neue TLS-Config, prüfe und lade neu. Entferne anschließend ausschließlich die drei in dieser Übung erzeugten TLS-Dateien. Der HTTP-Service bleibt bestehen:
+
+```bash
+sudo rm /etc/nginx/conf.d/nordstern-lab-tls.conf
+sudo nginx -t && sudo systemctl reload nginx
+sudo rm /etc/pki/tls/private/nordstern-lab.key \
+  /etc/pki/tls/certs/nordstern-lab.crt /var/tmp/nordstern-lab.crt
+curl -fsS http://127.0.0.1/ | grep -F 'Nordstern'
+```
+
+</details>
+
+<Quiz question="Du hast Root-Login in SSH abgeschaltet. Was liefert dir den besten Beleg, dass der Change funktioniert und du dich nicht ausgesperrt hast?" options={[
+  { text: "Effektive Config prüfen; danach eine frische Schlüssel-Sitzung als normaler Admin öffnen.", correct: true, feedback: "So prüfst du die Policy und den echten Client-Pfad getrennt. Behalte die Konsole bis zur Gegenprobe." },
+  { text: "Die alte Sitzung geht noch, das reicht.", feedback: "Eine bereits angemeldete Sitzung beweist nichts über die Anmeldung einer neuen Sitzung." },
+  { text: "Nur sshd -t ausführen und den Server aus dem Hypervisor nehmen.", feedback: "Die Syntaxprüfung bestätigt keine funktionierende Anmeldung. Die Konsole brauchst du gerade für den Rückweg." },
+]} />
+
+## Abschluss: Mini-Hardeningbericht
+
+Schreibe als Admin vier Zeilen: *gewollte Zugänge* (Client, Protokoll und Zweck), *Belege* (effektive Policy und echte Gegenprobe), *Betrieb* (Update-Termin aus Modul 04 und bei HTTPS die Erneuerung) und *Rückweg* (Konsole, genaues Drop-in, Rücktest). Eine überprüfte Aussage wie „nur Host-Loopback-Weiterleitung und internes Gastnetz“ ist nützlicher als „alles secure“.
+
+Weiter: [Beobachten und betreiben](../09-observe/). Referenz: [OpenSSH-Hardening für Enterprise Linux 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/securing_networks/index), [Firewalld Rich Language](https://firewalld.org/documentation/man-pages/firewalld.richlanguage.html), [NGINX-HTTPS](https://nginx.org/en/docs/http/configuring_https_servers.html).

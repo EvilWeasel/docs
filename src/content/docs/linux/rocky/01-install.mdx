@@ -1,0 +1,107 @@
+---
+title: "01 · Rocky Linux installieren"
+description: "Setz srv1 in einer virtuellen Maschine auf, prüf das ISO und nimm deinen ersten Linux-Server ab."
+sidebar:
+  order: 1
+---
+
+import Quiz from "/src/components/Quiz.astro";
+
+**Ticket NORD-01:** Nordstern braucht eine interne Statusseite. Es gibt noch keinen Server. Du baust einen, auf dem du auch dann noch arbeiten kannst, wenn die Netzwerkkonfiguration später danebenliegt: über die VM-Konsole.
+
+Nach dieser Lektion kannst du erklären, was Host, Gast und ISO sind, und mit fünf Befehlen zeigen, dass deine Installation läuft. Rechne mit 45–75 Minuten plus Download.
+
+## Wo kommt Linux drauf?
+
+Der **Host** ist dein echter Rechner. Der **Gast** ist die VM. Die ISO-Datei ist das Installationsmedium, keine fertige virtuelle Festplatte. Wenn der Installer fragt, wo er installieren soll, wählst du die leere virtuelle Platte im **Gast**.
+
+| Einstellung | Für dieses Lab |
+| --- | --- |
+| Distribution | Aktuelles Rocky Linux **9.x Minimal ISO**, ohne Desktop |
+| Architektur | `x86_64` für die üblichen Intel-/AMD-PCs; `aarch64` für ARM, etwa Apple Silicon |
+| VM | 2 virtuelle CPUs, 4 GB RAM, 30 GB virtuelle Platte |
+| Firmware | UEFI, falls der Hypervisor die Auswahl anbietet |
+| Netzwerk | NAT bzw. beim lokalen Hyper-V der **Default Switch**; keine Portweiterleitung |
+| Name und Anmeldung | Rechner `srv1`, persönlicher Lab-Admin `adminlab` |
+
+Unter Windows geht das z. B. mit Hyper-V (Generation 2, Secure-Boot-Template [**Microsoft UEFI Certificate Authority**](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/generation-2-virtual-machine-security-features), falls Secure Boot aktiv ist) oder VMware Workstation/VirtualBox. Unter Linux passt KVM/virt-manager, auf Apple Silicon eine ARM-VM etwa in UTM. Wähle eine VM-Plattform, die zu deinem Host passt. WSL ist super für mal eben Bash, aber hier wollen wir auch eine ISO booten, ein Gastnetz verwalten und einen Neustart des Servers durchspielen. Bei älteren x86-Rechnern oder CPU-Emulation: Rocky 9 braucht [x86-64-v2](https://docs.rockylinux.org/9/de/gemstones/test_cpu_compat/). Das muss auch die virtuelle CPU bieten.
+
+:::tip[Ein Wort zu NAT]
+Der Gast kann normalerweise nach draußen, z. B. um Updates zu ziehen. Ob der Host die Gast-IP direkt erreicht, hängt vom Hypervisor ab. Das ist für heute egal: Du arbeitest an der VM-Konsole. Die VM kommt nicht als eigener Rechner ins Firmen- oder Heimnetz.
+:::
+
+## ISO holen und prüfen
+
+Hol das **Minimal ISO** und die dazugehörige SHA-256-Prüfsumme von der [Rocky-Downloadseite](https://rockylinux.org/download) beziehungsweise dem offiziellen Mirror, auf den sie verweist. Bleib beim 9er-Zweig. `boot.iso` ist für eine Installation mit einem Paketserver; das **Minimal ISO** enthält bereits das Basissystem.
+
+Berechne den Hash der Datei, die du heruntergeladen hast (Dateiname passend ersetzen):
+
+```bash title="Auf dem Host: Linux"
+sha256sum 'DATEINAME.iso'
+```
+
+```bash title="Auf dem Host: macOS"
+shasum -a 256 'DATEINAME.iso'
+```
+
+```powershell title="Auf dem Host: Windows PowerShell"
+Get-FileHash -Algorithm SHA256 -LiteralPath '.\DATEINAME.iso'
+```
+
+Vergleich die **ganze** Folge der 64 Hex-Zeichen mit der SHA-256-Zeile für genau dieses Image. Groß- und Kleinschreibung machen für den Hex-Wert keinen Unterschied. Stimmen die Werte nicht überein, prüf zuerst Datei und Architektur und lade bei Bedarf neu. Die Prüfsumme sagt dir, ob deine Datei zum Referenzwert passt; besorg den Referenzwert deshalb über Rockys offizielle HTTPS-Quelle.
+
+## Installation durchklicken, aber mit Absicht
+
+1. **VM erstellen und von der ISO booten.** Im Startmenü kannst du das Medium zusätzlich prüfen und dann installieren. Fang bei Sprache und Tastaturlayout an. Wenn später das Passwort nicht klappt, ist ein falsches Tastaturlayout einer der ersten Verdächtigen.
+2. **Installation Destination:** Die leere virtuelle Platte und automatische Partitionierung wählen. Öffne keine anderen Disks und lass gemeinsame Ordner für dieses Lab aus.
+3. **Software Selection:** **Minimal Install**, falls die Auswahl angezeigt wird. Eine leere Oberfläche nach dem Boot ist hier kein Fehler: Der Server braucht keinen Desktop.
+4. **Network & Host Name:** Virtuelle Netzwerkkarte per DHCP verbinden. Setze den Hostnamen `srv1` und übernimm ihn. Der Name hilft dir später zu unterscheiden, in welchem Terminal du gerade arbeitest.
+5. **User Creation:** Name deiner Wahl, Login `adminlab`, eigenes Passwort für die Lab-VM. Wähle **Make this user administrator** (Mitglied in `wheel`). Lass den direkten Root-Login gesperrt, falls der Installer die Wahl anbietet. Dein Admin arbeitet mit seiner eigenen Identität und benutzt `sudo` nur für einzelne Aufgaben.
+6. **Begin Installation**, danach neu starten. Wenn wieder der Installer statt des Systems startet, wirf die ISO im Hypervisor aus oder setz die virtuelle Platte an die erste Stelle der Bootreihenfolge.
+
+Die [Rocky-Installationsdoku](https://docs.rockylinux.org/9/guides/9_6_installation/) zeigt dir die Dialoge an einer konkreten 9.x-Version. Beschriftungen und Anordnung können sich leicht unterscheiden. Meldet der Hypervisor »No bootable device«, kontrollier die eingehängte ISO und Reihenfolge. Meldet er stattdessen einen Secure-Boot-Signaturfehler, prüf das Template und das offizielle Image. Das sind zwei verschiedene Fehler.
+
+## Erstes Login: Ist das wirklich mein Server?
+
+Die Passwortzeile zeigt beim Tippen nichts an, auch keine Sternchen. Das ist Absicht. Meld dich über die VM-Konsole an und prüf:
+
+```bash title="In der Rocky-VM"
+cat /etc/os-release
+hostnamectl --static
+whoami
+id
+lsblk -o NAME,SIZE,TYPE,MOUNTPOINTS
+ip -br addr
+sudo -v
+```
+
+| Was du erwartest | Warum es zählt |
+| --- | --- |
+| `PRETTY_NAME` nennt Rocky Linux 9.x | Du bist im richtigen Gast, nicht im Host-Terminal. |
+| `hostnamectl --static` ergibt `srv1` | Du kannst einen Screenshot oder Log dem richtigen Rechner zuordnen. |
+| `whoami` ist `adminlab` (bzw. dein gewählter Name), `id` enthält `wheel` | Du arbeitest unter deinem Konto. |
+| `lsblk` zeigt die virtuelle Platte; `ip` eine Adresse neben `lo` | Du siehst die virtuelle Hardware und die Verbindung. Gerätenamen und IPs variieren. |
+| `sudo -v` kehrt ohne Fehler zurück | Du kannst dich für administrative Aufgaben legitimieren. |
+
+Siehst du nur `lo`, check zuerst den virtuellen Adapter und den Haken für „connected“ im Hypervisor. Die Diagnose im Gast beginnt mit `ip -br link` und `nmcli device status`. Ein vorhandenes Gerät ohne IP ist etwas anderes als ein nicht vorhandener Adapter. Wenn nur der Hostname falsch ist, setz ihn mit `sudo hostnamectl set-hostname srv1` und prüf nochmal mit `hostnamectl --static`.
+
+<Quiz question="Woran erkennst du, dass du normal angemeldet bist, aber auf srv1 Adminaufgaben ausführen kannst?" options={[
+  {text: "whoami zeigt root, weil nur root Linux verwalten darf.", feedback: "root ist das privilegierte Konto. Für den Alltag arbeitest du mit deiner eigenen Identität und wechselst nur für einzelne Aktionen mit sudo."},
+  {text: "whoami zeigt mein eigenes Konto; id zeigt wheel und sudo -v ist erfolgreich.", correct: true, feedback: "Das prüft sowohl deine Identität als auch den vorgesehenen Adminzugang."},
+  {text: "Meine virtuelle Platte heißt sda und hat 30 GB.", feedback: "Das sagt etwas über die VM-Hardware, aber nichts über deine Anmeldung oder Berechtigungen."}
+]} />
+
+## Werkstatt: Übergabe an die nächste Schicht
+
+Schreib für dich vier Zeilen: Distribution, Hostname, Login, Netzmodus. So knapp, dass eine andere Person dein Setup ohne Rückfrage erkennt. Kein Passwort in die Notizen. Fahr den Gast sauber herunter und lege im Hypervisor einen Snapshot/Checkpoint namens `srv1-basis` an, sofern verfügbar. Starte die VM anschließend für die Übungen wieder. Ein Snapshot ist hier ein Rücksprungpunkt fürs Lab, kein Backup auf einem anderen Datenträger.
+
+<details>
+<summary>Muster für die Übergabe</summary>
+
+> srv1, Rocky Linux 9.x Minimal, Benutzer adminlab mit geprüftem sudo. Virtuelle Netzwerkkarte per NAT/DHCP, keine Portweiterleitung. Anmeldung über die VM-Konsole getestet. Snapshot srv1-basis erstellt.
+
+Wenn du keinen Snapshot machen konntest, lass die letzte Zeile weg. Schreib nur auf, was tatsächlich passiert ist.
+
+</details>
+
+**Weiter:** [Dateien, Shell und Pipes](../02-shell/). Bevor das Lab einen Dienst bereitstellt, bringen wir es im [Paketkapitel](../04-packages/) auf einen aktuellen Stand.

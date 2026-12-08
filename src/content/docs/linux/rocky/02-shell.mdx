@@ -1,0 +1,138 @@
+---
+title: "02 · Dateien, Shell und Pipes"
+description: "Finde dich auf srv1 zurecht und verwandle Statusmeldungen in einen brauchbaren Schichtbericht."
+sidebar:
+  order: 2
+---
+
+import Quiz from "/src/components/Quiz.astro";
+
+**Ticket NORD-02:** Nordstern schickt dir sechs Testmeldungen. Du brauchst daraus einen kurzen Bericht mit den Warnungen und Fehlern. Kein Excel, kein Copy/Paste aus dem Terminal. Was sich wiederholt, darf die Shell übernehmen.
+
+Du lernst, dich im Dateisystem zu bewegen, Textdateien zu bearbeiten und Befehle so zu kombinieren, dass du dieselbe Frage morgen wieder beantworten kannst. Rechne mit 45–60 Minuten. Alles in dieser Lektion bleibt in deinem Home-Verzeichnis und braucht kein `sudo`.
+
+## Erst gucken, dann schreiben
+
+Ein Terminal zeigt den Prompt. Bash, die Shell darin, liest und interpretiert deine Befehle. In den Codeblöcken steht nur, was du eintippst. Ein `$` aus einem Beispielprompt gehört nicht dazu.
+
+```bash
+pwd
+whoami
+echo "$HOME"
+ls -lah
+mkdir -p "$HOME/nordstern/ops"
+cd "$HOME/nordstern/ops"
+pwd
+```
+
+Der letzte Pfad endet auf `/nordstern/ops`. `cd ..` geht genau eine Ebene hoch, `cd ~` in dein Home-Verzeichnis, `cd -` ins zuletzt besuchte Verzeichnis. Ein Pfad mit führendem `/` ist **absolut**; `./datei.txt` startet im aktuellen Verzeichnis. Lass die Shell mit Tab ergänzen. Damit findet man auch Tippfehler, bevor man sie ausführt.
+
+| Ort | Was dir dort begegnet |
+| --- | --- |
+| `/` | Wurzel des Dateibaums, nicht dasselbe wie das Root-Konto |
+| `/home/adminlab` | Persönliche Werkstatt des Lab-Admins |
+| `/etc` | Lokale Systemkonfiguration |
+| `/var/log` | Manche Logdateien; das systemd-Journal fragst du später mit `journalctl` ab |
+| `/srv` | Möglicher Ort für Daten von Diensten oder projektbezogene Ablagen |
+| `/usr` | Vor allem vom Paketmanager installierte Programme und Systemressourcen |
+
+Ein Beispiel mit Leerzeichen: `mkdir -p "Schicht Notizen"` erzeugt **ein** Verzeichnis. Ohne Anführungszeichen bekommt `mkdir` zwei Argumente. Bei Variablen nimm im Normalfall doppelte Anführungszeichen: `"$HOME"`. Einfache Anführungszeichen machen den Inhalt wortwörtlich; `'$HOME'` ist die Zeichenfolge Dollar-HOME.
+
+## Text bearbeiten und Versionen vergleichen
+
+Leg dir eine kleine Übergabenotiz an. `printf` schreibt Text; `>` schreibt ihn in eine Datei. Wenn die Datei schon da ist, wird ihr Inhalt dabei **ersetzt**.
+
+```bash
+cd "$HOME/nordstern/ops"
+printf '%s\n' 'Nordstern: Statusseite in Vorbereitung.' > ubergabe.txt
+cp -i -- ubergabe.txt ubergabe.vorher.txt
+vi ubergabe.txt
+```
+
+In `vi`: Drück `G` für die letzte Zeile, dann `o` (kleines o) für eine neue Zeile darunter. Tipp `Nächster Schritt: Basis-Updates.` Drück `Esc`, schreib `:wq` und drück Enter. Mit `Esc`, `:q!`, Enter gehst du ohne Speichern zurück. Auf Rocky Minimal ist typischerweise eine kleine Vim-Variante als `vi` verfügbar; falls nicht, verwende `printf '%s\n' 'Nächster Schritt: Basis-Updates.' >> ubergabe.txt`. `>>` hängt an, statt zu ersetzen.
+
+```bash
+cat ubergabe.txt
+diff -u ubergabe.vorher.txt ubergabe.txt
+```
+
+Die Zeile mit dem Plus ist neu. `diff` liefert bei einem Unterschied Exit-Status 1. Das bedeutet hier „Dateien unterscheiden sich“, nicht „diff kaputt“. `echo $?` zeigt den Status **des unmittelbar vorangegangenen** Befehls. Probier auch `ls -l`, `stat ubergabe.txt` und `head -n 1 ubergabe.txt`. Für viele Zeilen ist `less` angenehmer, wenn installiert; `q` beendet den Viewer. `mv -i` fragt bei einer vorhandenen Zieldatei, `rm -i` vor dem Löschen. Am Terminal gibt es im Allgemeinen keinen Papierkorb.
+
+## Vom Rohtext zur richtigen Antwort
+
+Die Meldungen hier sind absichtlich erfunden. Der erste Block legt eine Textdatei an. `<<'LOG'` beginnt einen Here-Document-Block: Bis zur alleinstehenden Abschlussmarke `LOG` geht der Inhalt unverändert an `cat`. Die Shell zeigt beim Einfügen eventuell `>` als Fortsetzungsprompt an; tippe dieses Zeichen nicht mit.
+
+```bash
+cd "$HOME/nordstern/ops"
+cat > status.log <<'LOG'
+07:12 INFO web start
+07:18 WARN web response-slow
+07:21 INFO backup start
+07:22 ERROR backup target-unavailable
+07:28 WARN web response-slow
+07:32 INFO backup finished
+LOG
+```
+
+Die Uhrzeit ist Feld 1, Level Feld 2, Dienst Feld 3. Beantworte zuerst eine kleine Teilfrage:
+
+```bash
+grep -nE ' (WARN|ERROR) ' status.log
+```
+
+Das findet drei Treffer samt Zeilennummern. Jetzt dieselbe Suche ohne Nummern, damit du das Ergebnis sauber weiterverarbeiten kannst:
+
+```bash
+grep -E ' (WARN|ERROR) ' status.log | awk '{print $3}'
+```
+
+`|` reicht **Standardausgabe** (stdout) des linken Befehls als Eingabe (stdin) an den rechten. Hier behält `awk` nur das dritte Feld. Standardfehler (stderr) geht weiterhin direkt ans Terminal, falls du ihn nicht separat umleitest. Sortieren und zählen liefert die Antwort:
+
+```bash
+grep -E ' (WARN|ERROR) ' status.log |
+  awk '{print $3}' |
+  sort |
+  uniq -c
+```
+
+Erwartet: `1 backup`, `2 web` (mit Einrückung). Warum zwingt dich niemand, `sort` zu benutzen? Weil die Shell alles ausführt, was du ihr sagst. `uniq` fasst aber nur **benachbarte** Wiederholungen zusammen. Ohne Sortierung zählst du in dieser Datei den Webdienst zweimal getrennt statt einmal mit zwei Meldungen.
+
+## Werkstatt: Lass die nächste Schicht deinen Bericht reproduzieren
+
+1. Erzeuge `stoerungen.txt` mit Uhrzeit, Level und Meldung, wie sie in `status.log` stehen. Keine Zeilennummern.
+2. Zeig separat, wie viele passende Zeilen es gibt und bei welchem Dienst es mehr als eine Meldung gibt.
+3. Ergänze eine neue Zeile `07:38 WARN backup retry-scheduled` am Ende der Rohdaten und erzeuge den Bericht erneut. Sag voraus, wie sich die Zählung ändert, bevor du den Befehl startest.
+4. Überprüfe, dass `status.log` sieben Zeilen hat. Der Bericht enthält nur vier. So merkt man, wenn jemand versehentlich das Original überschrieben hat.
+
+<details>
+<summary>Tipp: Nur die letzte Station schreibt in eine Datei</summary>
+
+Bau erst den Filter am Terminal. Sobald die Treffer stimmen, setz eine Umleitung an das Ende. Nutze eine andere Zieldatei als den Input: Die Shell öffnet und leert das Ziel sonst, **bevor** der Filter daraus lesen kann.
+
+</details>
+
+<details>
+<summary>Musterlösung und erwartete Ergebnisse</summary>
+
+```bash
+grep -E ' (WARN|ERROR) ' status.log > stoerungen.txt
+wc -l < stoerungen.txt
+awk '{print $3}' stoerungen.txt | sort | uniq -c
+
+printf '%s\n' '07:38 WARN backup retry-scheduled' >> status.log
+grep -E ' (WARN|ERROR) ' status.log > stoerungen.txt
+wc -l status.log stoerungen.txt
+awk '{print $3}' stoerungen.txt | sort | uniq -c
+```
+
+Vor der Erweiterung stehen drei Treffer im Bericht, mit zwei für `web`. Danach sind es vier Treffer, zwei für `backup` und zwei für `web`. Wenn du den `printf`-Befehl zweimal ausführst, hängt er die Zeile auch zweimal an. Erzeuge die Rohdaten mit dem ersten Block neu, wenn du den Versuch von vorn machen willst.
+
+</details>
+
+<Quiz question="Du willst WARN-Zeilen behalten und die Originaldatei für die Übergabe unverändert lassen. Welche Variante passt?" options={[
+  {text: "grep WARN status.log > status.log", feedback: "Die Shell leert die Zieldatei, bevor grep daraus liest. Quelle und Ziel brauchen hier verschiedene Namen."},
+  {text: "grep WARN status.log > warnungen.txt", correct: true, feedback: "Das Original bleibt lesbar; die Ausgabe geht in eine separate Datei, die du beim nächsten Lauf erneuern kannst."},
+  {text: "grep WARN status.log >> status.log", feedback: "Damit vermischst du Ausgabe und Rohdaten. Beim nächsten Lauf wären die angehängten Treffer zusätzliche Treffer."}
+]} />
+
+**Abnahme:** Du kannst zeigen, wo Rohdaten und Bericht liegen, und erklären, warum `sort` in dieser Pipeline vor `uniq -c` steht. **Weiter:** [Benutzer, Gruppen und Dateirechte](../03-access/).

@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { firewall, gitObjects } from "./lesson-diagrams.mjs";
+import { rockyDiagrams, rockyScene, rockySvg } from "./rocky-diagrams.mjs";
 
 const dest = new URL("../public/diagrams/", import.meta.url);
 const diagrams = [
@@ -91,5 +92,23 @@ for (const d of diagrams) {
     if (process.argv.includes("--check")) {
       if (await readFile(file, "utf8") !== content) throw new Error(`Outdated diagram: ${file.pathname}`);
     } else await writeFile(file, content);
+  }
+}
+
+for (const [id, description, draw] of rockyDiagrams) {
+  for (const compact of [false, true]) {
+    const name = id + (compact ? "-compact" : "");
+    const layout = draw(compact);
+    for (const [extension, content] of [
+      ["svg", rockySvg(description, layout)],
+      ["excalidraw", JSON.stringify(rockyScene(name, layout)) + "\n"],
+    ]) {
+      const file = new URL(`${name}.${extension}`, dest);
+      if (process.argv.includes("--check")) {
+        if (await readFile(file, "utf8") !== content) throw new Error(`Outdated diagram: ${file.pathname}`);
+      } else {
+        await writeFile(file, content);
+      }
+    }
   }
 }

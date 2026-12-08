@@ -1,0 +1,34 @@
+---
+title: Linux-Admin werden mit Rocky Linux
+description: "Ein Selbstlernkurs in zwölf Lektionen. Installiere Rocky Linux, bring einen Kundendienst online und halte ihn sicher am Laufen."
+sidebar:
+  order: 0
+tableOfContents: false
+---
+import RockyCourse from "/src/components/RockyCourse.astro";
+
+<RockyCourse />
+
+## Dein Auftrag
+
+> **Nordstern · Ticket 001:** „Wir brauchen eine interne Statusseite für Wartungsfenster. Sie soll nach einem Neustart von allein wieder da sein. Und wenn sich jemand bei einem Update vertippt, brauchen wir einen Rückweg.“
+
+Das ist ab jetzt dein Server. Du installierst ihn, erläuterst deine Entscheidungen und sammelst Belege für die Übergabe. Am Anfang heißt der Erfolg einfach: *Ich kann mich einloggen und weiß, auf welcher Maschine ich bin.* Am Ende reicht ein grüner Service-Status allein nicht mehr.
+
+## Das brauchst du
+
+- Einen Rechner mit Virtualisierung, ungefähr **25 GB freien Speicher** und **4 GB RAM für die VM** als komfortable Empfehlung. Auf einem Rechner mit ARM-Prozessor brauchst du ein dazu passendes Image und einen kompatiblen Hypervisor.
+- Die **Minimal ISO von Rocky Linux 9** von der [offiziellen Downloadseite](https://rockylinux.org/download). Der Lernpfad ist für die 9er-Reihe geschrieben. Verwende die angebotene aktuelle 9.x-Version und halte sie im Kurs aktuell.
+- Die VM-Konsole deines Hypervisors. Am Anfang reicht NAT für Paketdownloads; für einen echten Test vom eigenen Rechner kommt später ein privater Zugangsweg dazu. Ein VPS oder eine öffentliche Freigabe ist dafür nicht nötig.
+- Einen Ordner für deine Belege. Ein paar Zeilen Text mit Datum und Kommando sind wertvoller als 30 Screenshots, auf denen man die entscheidende Zeile nicht findet.
+
+## So arbeitest du dich durch
+
+1. **Mach die Übung am Ende der Lektion.** Beobachte den Unterschied zwischen „ich habe das Kommando eingegeben“ und „ich kann zeigen, was es bewirkt hat“.
+2. **Lies die Lösung erst nach deinem Versuch.** Im Quiz bekommst du zu jeder Antwort eine Begründung. Die Excalidraw-Skizzen kannst du öffnen und selbst beschriften.
+3. **Behalte dieselbe VM.** Die Labs bauen aufeinander auf. Wenn du eine Etappe unterbrichst, notiere den letzten erfolgreichen Test. Für die Wiederherstellungsübung brauchst du später zusätzlich eine Kopie außerhalb der VM.
+4. **Schreib auf, was offen bleibt.** „HTTP intern geprüft; TLS für den öffentlichen Betrieb noch offen“ ist eine brauchbare Übergabe. „Sieht gut aus“ hilft dem nächsten Admin nicht.
+
+Wenn du schon Linux nutzt, steig über die [Abnahmekriterien des Abschlussprojekts](./12-capstone/) ein und hol gezielt nach, was du noch nicht zeigen kannst. Die älteren Unterrichtsblätter bleiben separat als Nachschlagewerk erhalten.
+
+**Zusatzwerkstatt:** [Storage und volle Volumes](./13-storage/). Dort übst du XFS und Mountpoints an einem Datei-Image.

@@ -1,0 +1,188 @@
+---
+title: "07 · Einen Webdienst bereitstellen"
+description: "Liefere Nordsterns interne Statusseite über NGINX aus und prüfe sie aus Sicht des Kunden."
+sidebar:
+  order: 7
+---
+
+import Quiz from "/src/components/Quiz.astro";
+import Diagram from "/src/components/Diagram.astro";
+
+**Ticket NORD-07:** Nordstern braucht eine interne Statusseite. Ein Browser im Lernnetz soll den Text sehen; Schreibzugriff auf dem Server braucht er dafür keinen. Deine Abnahme ist eine erreichbare Seite mit dem richtigen Inhalt, nicht bloß ein installiertes RPM.
+
+**Du bist fertig, wenn:** NGINX die Seite nach einem Neustart weiter ausliefern kann, SELinux aktiv bleibt und du sowohl den lokalen als auch den separaten Client-Test erklären kannst. Plane 60–80 Minuten ein.
+
+## Vor dem Change: Was läuft schon?
+
+Auf der **frischen, exklusiven Lab-VM srv1**, nicht auf einem bestehenden Kundenserver:
+
+```bash
+sudo dnf install nginx firewalld curl
+sudo ss -ltnp 'sport = :80'
+sudo ls -la /etc/nginx/conf.d/
+getenforce
+sudo systemctl is-active firewalld
+```
+
+Zum Start erwarten wir keine bestehende Website, die du mit der Übung überschreiben würdest. Falls hier bereits ein Dienst als Listener auf Port 80 auftaucht, identifiziere ihn. Nutze für einen fremden Dienst ein separates Lab statt ihn abzuschießen. Auf einem Server mit Bestandskonfiguration würdest du einen benannten Virtual Host ergänzen und vor dem Reload alle bestehenden Sites erhalten.
+
+## 1. Statischen Inhalt bereitstellen
+
+Auf `srv1`:
+
+```bash
+sudo install -d -m 755 /var/www/nordstern
+
+sudo tee /var/www/nordstern/index.html >/dev/null <<'HTML'
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nordstern · Interner Status</title>
+<h1>Nordstern · Interner Status</h1>
+<p>Der Webdienst ist erreichbar. Bei Problemen bitte das Helpdesk-Ticket ergänzen.</p>
+</html>
+HTML
+
+sudo chown root:root /var/www/nordstern /var/www/nordstern/index.html
+sudo chmod 644 /var/www/nordstern/index.html
+sudo restorecon -RFv /var/www/nordstern
+ls -ldZ /var/www/nordstern
+ls -lZ /var/www/nordstern/index.html
+```
+
+Erwartet: Der Inhalt gehört `root`, ist für den Webserver lesbar und trägt im üblichen Rocky-9-Setup den Typ `httpd_sys_content_t`. NGINX muss deine HTML-Datei lesen, nicht bearbeiten können. Dateien aus einem Home-Verzeichnis können beim Verschieben ihr altes Label behalten. `restorecon` wendet die für den **Zielpfad** hinterlegte Label-Regel an.
+
+## 2. Den richtigen Virtual Host wählen
+
+Das Standardpaket kann bereits einen Beispiel-`server` als Default mitbringen. Zwei `default_server` am selben Listen-Socket führen zu einem Configfehler. Für **dieses frische Lab** sichern wir das Original und setzen genau einen Default für IPv4 und einen für IPv6. Der Webroot bleibt anschließend in der Site-Datei, nicht in der globalen Config.
+
+```bash
+sudo cp -an /etc/nginx/nginx.conf /etc/nginx/nginx.conf.before-nordstern
+
+sudo tee /etc/nginx/nginx.conf >/dev/null <<'NGINX'
+user nginx;
+worker_processes auto;
+error_log /var/log/nginx/error.log;
+pid /run/nginx.pid;
+include /usr/share/nginx/modules/*.conf;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    access_log /var/log/nginx/access.log;
+    sendfile on;
+    include /etc/nginx/conf.d/*.conf;
+}
+NGINX
+
+sudo tee /etc/nginx/conf.d/nordstern.conf >/dev/null <<'NGINX'
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name nordstern.test;
+
+    root /var/www/nordstern;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+NGINX
+
+sudo nginx -t
+```
+
+`nginx -t` muss erfolgreich sein, bevor du startest oder neu lädst. Bei „duplicate default server“ in `sudo nginx -T` die weitere Default-Konfiguration auf demselben Socket finden. Wenn die Lab-VM ohne IPv6-Unterstützung installiert wurde und der IPv6-Listener daran scheitert, entferne nur die `listen [::]:80 default_server;`-Zeile. In einer laufenden Kundenumgebung ist das kein allgemeiner IPv6-Abschalttipp, sondern eine Entscheidung über die konkret zu bedienenden Clients.
+
+```bash
+sudo systemctl enable --now nginx
+# Gilt auch, wenn NGINX bereits aktiv war und die Config neu eingelesen werden muss:
+sudo systemctl reload nginx
+systemctl is-enabled nginx
+sudo ss -ltnp 'sport = :80'
+curl -fsS http://127.0.0.1/ | grep -F 'Nordstern'
+```
+
+Erwartung: `enabled`, ein passender Listener und der Text der eigenen Seite. Ein `200 OK` mit der Welcome-Page wäre ein **fehlgeschlagener** Abnahmetest.
+
+<Diagram
+  diagram="firewall-flow"
+  title="Erst Firewall, dann Listening Socket"
+  description="Das Diagramm illustriert den Diagnosepfad an Port 8080. Auf srv1 nimmt NGINX im Gast Port 80 an; bei einer NAT-Weiterleitung ist der Host-Port 8080 lediglich der Einstieg."
+/>
+
+## 3. Vom Client testen, dann gezielt freigeben
+
+- Bei direkt erreichbarer VM: `http://VM-IP/` am Client öffnen (die **tatsächliche** IP aus [Modul 05](../05-network/)).
+- Bei NAT ohne direkte Host-Verbindung: Im Hypervisor **Host 127.0.0.1:8080 → Gast TCP 80** einrichten und auf dem Host `http://127.0.0.1:8080/` öffnen. Das ist der Client-Pfad, nicht der VM-Loopback-Test.
+- Wenn dir kein zweiter Pfad zur Verfügung steht, dokumentiere lokal erfolgreich und Client-Abnahme offen. Einen echten Client-Test kannst du nachholen.
+
+Prüfe in der VM-Konsole, ob `firewalld` läuft. Falls es auf der Lern-VM noch nicht aktiv ist, starte es dort mit `sudo systemctl enable --now firewalld`; überprüfe unmittelbar danach deinen Admin-Pfad, bevor du weiterarbeitest. Halte die Konsole offen.
+
+```bash
+sudo firewall-cmd --get-active-zones
+sudo firewall-cmd --get-default-zone
+```
+
+Wähle die Zone der Schnittstelle, über die dein Test-Client die VM erreicht; ohne explizite Zuordnung gilt die Default-Zone. Das folgende `public` ist **nur ein Beispiel für den Zonennamen**, keine Aufforderung, den Server ins öffentliche Internet zu hängen:
+
+```bash
+LAB_ZONE=public
+sudo firewall-cmd --zone="$LAB_ZONE" --list-all
+sudo firewall-cmd --zone="$LAB_ZONE" --query-service=http
+```
+
+Ist HTTP noch nicht freigegeben, öffne es zunächst **zur Laufzeit** und teste direkt vom Host:
+
+```bash
+sudo firewall-cmd --zone="$LAB_ZONE" --add-service=http
+```
+
+Erst nach erfolgreicher Gegenprobe dauerhaft machen:
+
+```bash
+sudo firewall-cmd --permanent --zone="$LAB_ZONE" --add-service=http
+sudo firewall-cmd --permanent --zone="$LAB_ZONE" --query-service=http
+```
+
+Runtime- und dauerhafte Regel sind getrennt. Es besteht kein Grund, für diesen Schritt alle anderen Laufzeitänderungen durch `--reload` zu verwerfen. Ein Neustart der VM ist als Abnahme sinnvoll, wenn du deine Konsole offen hast und die aktive Arbeit gespeichert ist. Danach dieselben lokalen und Client-Tests wiederholen.
+
+<Quiz question="Vom Host bekommst du HTTP 200, aber du siehst die NGINX-Standardseite. Was prüfst du als Nächstes?" options={[
+  { text: "Den wirksamen Virtual Host und Webroot mit nginx -T; anschließend gezielt auf Nordstern testen.", correct: true, feedback: "Firewall und TCP haben die Anfrage durchgelassen. Jetzt musst du herausfinden, welcher server-Block die Anfrage bedient hat." },
+  { text: "Die Firewall komplett deaktivieren.", feedback: "Du hast bereits eine HTTP-Antwort. Die Firewall wählt nicht zwischen Nordstern und der Standardseite." },
+  { text: "Allen Benutzern Schreibrechte am Webroot geben.", feedback: "Falscher Inhalt bei HTTP 200 ist kein Beleg für fehlende Leserechte. Der Dienst braucht überhaupt kein Schreibrecht auf die statische Seite." },
+]} />
+
+## Abnahme und Rückweg
+
+Notiere Interface, Zone, Ziel im Client, erkannten Inhalt und Zeitpunkt. Vergleiche bei einem Problem:
+
+| Ergebnis | Sinnvolle nächste Beobachtung |
+| --- | --- |
+| Lokal keine Antwort | `systemctl status nginx` und `ss`, dann Journal. |
+| Lokal Nordstern, vom Client Timeout | VM-Netz/Forward, richtige IP bzw. Port, passende aktive Firewall-Zone. |
+| HTTP 403 oder 404 | `sudo tail -n 25 /var/log/nginx/error.log`, `sudo nginx -T`, Webroot und `ls -lZ`. |
+| Inhaltscheck grün, aber nach Reboot nicht mehr | Unit-Autostart, permanente Regel, neue DHCP-Adresse. |
+
+<details>
+<summary>Rollback, wenn du in diesem Lab zurück auf die Paketkonfiguration musst</summary>
+
+Benenne nur die neue Site-Datei so um, dass sie nicht mehr auf `.conf` endet, spiele das gesicherte Original zurück, teste und lade den Dienst neu. Entferne eine HTTP-Freigabe nur dann jeweils aus Runtime und permanenter Zone, wenn du sie in dieser Übung hinzugefügt hast. Solltest du NGINX nur deaktivieren wollen: `sudo systemctl disable --now nginx`. Die Website-Dateien bleiben dabei erhalten.
+
+```bash
+sudo mv /etc/nginx/conf.d/nordstern.conf /etc/nginx/conf.d/nordstern.conf.disabled
+sudo cp /etc/nginx/nginx.conf.before-nordstern /etc/nginx/nginx.conf
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Für den weiteren Kurs brauchst du den funktionierenden Nordstern-Stand; setze also nach einer Rückwegprobe erneut die Lernkonfiguration ein.
+
+</details>
+
+Weiter: [Zugänge und Webdienst absichern](../08-hardening/). Zum Nachschlagen: [Auswahl des NGINX-Virtual-Hosts](https://nginx.org/en/docs/http/request_processing.html), [firewalld: Runtime vs. Permanent](https://firewalld.org/documentation/configuration/runtime-versus-permanent.html), [SELinux unter Enterprise Linux 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/using_selinux/index).

@@ -1,0 +1,127 @@
+---
+title: "05 · Netzwerk, DNS und SSH"
+description: "Finde die wirkliche Adresse von srv1, prüfe den Netzwerkpfad und richte einen sicheren SSH-Zugang für das Lab ein."
+sidebar:
+  order: 5
+---
+
+import Quiz from "/src/components/Quiz.astro";
+import Diagram from "/src/components/Diagram.astro";
+
+Du willst `srv1` künftig vom Schreibtisch aus administrieren. Die VM-Konsole ist dein Rückweg, aber für den Alltag willst du einen Terminal-Tab statt eines virtuellen Monitors. Heute baust du diese Verbindung einmal so auf, dass du danach erklären kannst, **welche Maschine mit welcher Adresse wohin verbindet**.
+
+**Du bist fertig, wenn:** Du Adresse, Route und DNS auseinanderhalten kannst, die Host-Identität von `srv1` geprüft und eine zweite SSH-Sitzung ausschließlich mit deinem Schlüssel geöffnet hast. Plane etwa 50 Minuten ein.
+
+## Erst schauen, dann konfigurieren
+
+**Auf srv1, in der VM-Konsole:**
+
+```bash
+hostnamectl --static
+nmcli device status
+nmcli connection show --active
+ip -br address
+ip route
+getent ahostsv4 docs.rockylinux.org
+```
+
+- `nmcli` zeigt dir Profil und Gerät. Das Profil enthält die Einstellungen, das Gerät ist die Netzwerkkarte, auf der sie gerade wirken.
+- `ip -br address` zeigt die Adressen. `127.0.0.1` ist **immer dieser Rechner**. Suche für die VM die IPv4-Adresse an ihrer virtuellen Netzwerkkarte.
+- `ip route` zeigt dir unter anderem das Standardgateway. `getent ahostsv4` fragt die Namensauflösung so ab, wie es auch viele Programme tun (einschließlich `/etc/hosts`). Eine ausgegebene Adresse ist noch kein erfolgreicher Verbindungsaufbau.
+- `hostnamectl --static` sollte `srv1` liefern. Falls das im Setup noch fehlt, setze es mit `sudo hostnamectl set-hostname srv1`. Das allein erzeugt **keinen DNS-Eintrag**.
+
+Wenn `getent` nichts liefert: Prüfe zunächst, ob das aktive Profil überhaupt eine Adresse und eine Default Route hat. Anschließend `nmcli device show` ansehen (`IP4.DNS`, `IP4.GATEWAY`). Ein DNS-Fehler, ein nicht angeschlossener VM-Adapter und eine nicht auffindbare Route werden nicht durch denselben Klick repariert.
+
+<Diagram
+  diagram="rocky-network"
+  title="Vom Schreibtisch zu srv1"
+  description="Der Client kennt Zieladresse und Port. Bei einer NAT-Weiterleitung nimmt der Host die lokale Verbindung an und leitet sie an den Dienst in der VM weiter. Die VM-Konsole bleibt davon unabhängig."
+/>
+
+## Entscheide, wie dein Client zur VM kommt
+
+| Lab-Aufbau | Ziel im SSH-Client | Was du dabei beachten musst |
+| --- | --- | --- |
+| Host kann die VM im privaten VM-Netz direkt erreichen | Die angezeigte VM-IP, Port 22 | Manche NAT-Varianten erlauben Host → Gast direkt, andere nicht. |
+| NAT ohne direkte Host-Verbindung | `127.0.0.1`, Port 2222 | Im Hypervisor eine Weiterleitung **Host 127.0.0.1:2222 → Gast TCP 22** anlegen. Nicht an alle Host-Adressen binden. |
+| Kein zweiter Client verfügbar | `127.0.0.1`, Port 22, **auf srv1** | Gut für die Schlüsselübung, belegt aber keine Erreichbarkeit vom Host. |
+
+Halte die VM-Konsole offen. Aktiviere innerhalb der Lernumgebung den SSH-Dienst, falls er nicht läuft:
+
+```bash
+sudo dnf install openssh-server openssh-clients
+sudo systemctl enable --now sshd
+sudo ss -ltnp 'sport = :22'
+sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+Der letzte Befehl zeigt den **Host-Fingerprint**. Vergleiche ihn beim ersten Login mit dem Fingerprint im Client-Dialog, bevor du bestätigst. Bei einem anderen angebotenen Key-Typ holst du den passenden Fingerprint aus der dazugehörigen öffentlichen `ssh_host_*_key.pub` auf der Konsole. Ein Fingerprint identifiziert den **Server**. Dein eigener Schlüssel identifiziert später **dich**. Das sind zwei getrennte Prüfungen.
+
+Wenn der Dienst auf einer Nicht-Loopback-Adresse lauscht, aber der Host nicht verbinden kann, kontrolliere in der Konsole `sudo firewall-cmd --get-active-zones` und die Liste für die Zone der betreffenden Schnittstelle. Ist `ssh` dort bereits erlaubt, untersuche VM-Netz und Portweiterleitung. Fehlt die Freigabe und deine Schnittstelle liegt wirklich im privaten Lernnetz, kannst du in der betreffenden Zone zunächst zur Laufzeit `sudo firewall-cmd --zone=public --add-service=ssh` testen (ersetze `public` durch deine Zone). Nach erfolgreichem Test speicherst du dieselbe Regel zusätzlich mit `--permanent`. Das Prinzip übst du in [Modul 07](../07-web/) genauer; das Eingrenzen einer bestehenden Freigabe kommt in [Modul 08](../08-hardening/).
+
+## Einen Schlüssel nur für das Lab verwenden
+
+Die nächsten Zeilen laufen in einem OpenSSH-Client (Linux, macOS oder Windows OpenSSH). Die Shell-Beispiele hier sind Bash; unter Windows kannst du die Werte in den einzelnen Befehlen direkt einsetzen. Setze `LAB_HOST` und `LAB_PORT` nach der Tabelle. `adminlab` steht für **deinen** Nicht-Root-Account auf `srv1`.
+
+```bash
+LAB_HOST=127.0.0.1    # Beispiel: lokale NAT-Weiterleitung
+LAB_PORT=2222
+LAB_USER=adminlab
+ssh -p "$LAB_PORT" "$LAB_USER@$LAB_HOST"
+```
+
+Beende den ersten Login nach der Fingerprint-Prüfung mit `exit`. Lege auf dem Client ein neues Schlüsselpaar an, mit einer Passphrase und mit einem neuen Dateinamen, falls dieser schon verwendet wird:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/nordstern_ed25519 -C "Nordstern Lab"
+ssh-copy-id -i ~/.ssh/nordstern_ed25519.pub -p "$LAB_PORT" "$LAB_USER@$LAB_HOST"
+```
+
+Wenn `ssh-copy-id` auf deinem Client fehlt oder Passwortlogin bereits gesperrt ist: Zeige **nur die Datei mit Endung `.pub`** auf dem Client an. Füge ihre vollständige Zeile auf `srv1` im Terminal als dein normaler Benutzer in `~/.ssh/authorized_keys` ein, **zusätzlich** zu allen vorhandenen Zeilen. Editiere mit einem Editor deiner Wahl, z. B. `vi`:
+
+```bash
+install -d -m 700 ~/.ssh
+touch ~/.ssh/authorized_keys
+chmod 600 ~/.ssh/authorized_keys
+vi ~/.ssh/authorized_keys
+restorecon -RF ~/.ssh
+```
+
+Der private Schlüssel bleibt auf dem Client. An die VM gehört nur der öffentliche Teil. Die Passphrase schützt die private Datei und wird am Client abgefragt; sie ist nicht das Passwort des VM-Kontos.
+
+### Gegenprobe: eine wirklich neue Sitzung
+
+Lass Konsole und eine bereits funktionierende Sitzung offen. Öffne ein **separates** Client-Terminal, setze die drei Variablen dort erneut oder setze ihre Werte direkt ein:
+
+```bash
+ssh -o ControlPath=none -o IdentitiesOnly=yes \
+  -o PreferredAuthentications=publickey -i ~/.ssh/nordstern_ed25519 \
+  -p "$LAB_PORT" "$LAB_USER@$LAB_HOST"
+```
+
+Für Windows PowerShell, hier mit der beispielhaften lokalen NAT-Weiterleitung:
+
+```powershell
+ssh -o ControlPath=none -o IdentitiesOnly=yes -o PreferredAuthentications=publickey -i "$HOME/.ssh/nordstern_ed25519" -p 2222 adminlab@127.0.0.1
+```
+
+Danach `hostname` und `id -un` **auf dem Server** ausführen. Erwarte `srv1` und deinen Benutzer. `ControlPath=none` verhindert, dass der Test eine vorhandene SSH-Verbindung wiederverwendet. `PreferredAuthentications=publickey` sorgt dafür, dass ein sonst möglicher Passwort-Fallback den fehlenden Schlüssel nicht kaschiert. In diesem Modul ändern wir die Server-Policy noch nicht.
+
+<Quiz question="Du hast die VM-IP gefunden. Am Host schlägt SSH fehl, in der VM klappt es mit 127.0.0.1. Was weißt du jetzt sicher?" options={[
+  { text: "sshd ist auf dem Loopback-Pfad erreichbar. Bind-Adresse, Firewall und VM-Netz zum Host sind separat zu prüfen.", correct: true, feedback: "Genau. Ein Pfad auf dem Server ersetzt keine Gegenprobe von einem zweiten Rechner." },
+  { text: "Die SSH-Keys sind kaputt.", feedback: "Ein Fehler beim TCP-Verbindungsaufbau entsteht vor der Benutzeranmeldung. Prüfe zuerst Netzwerk und Listening Socket." },
+  { text: "Der Host-Fingerprint stimmt nicht.", feedback: "Der Client kann die Host-Identität erst prüfen, wenn der Verbindungsaufbau den SSH-Server erreicht." },
+]} />
+
+## Dein Ticket: „Remote-Administration bereit“
+
+Notiere Client → Zieladresse:Port, den bestätigten Fingerprint und welche Gegenprobe bestanden hat. Unterscheide ausdrücklich Host → VM von VM → Loopback. Wenn du die Weiterleitung wieder entfernen möchtest, entferne **nur** die in dieser Übung hinzugefügte NAT-Regel; das ändert nicht den Zustand von `sshd` in der VM.
+
+<details>
+<summary>Wenn der Key-Test scheitert</summary>
+
+Erst Meldung und Server-Log vergleichen: `sudo journalctl -u sshd -b -n 25 --no-pager`. Bei `Permission denied (publickey)` Benutzer, gewählte Schlüsseldatei, die vollständige öffentliche Zeile, Eigentümer, Rechte und SELinux-Labels prüfen. Bei `Connection refused` oder Timeout beginnt die Suche früher im Pfad. Geh nicht davon aus, dass ein Timeout allein die Firewall beweist.
+
+</details>
+
+Weiter: [Dienste und Logs](../06-services/). Zum Nachschlagen: [NetworkManager und Netzwerk unter Enterprise Linux 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/configuring_and_managing_networking/index), [OpenSSH unter Enterprise Linux 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/securing_networks/index).

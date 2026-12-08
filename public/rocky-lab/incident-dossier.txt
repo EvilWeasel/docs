@@ -1,0 +1,57 @@
+NORDSTERN / SERVICE DESK                                  NS-017
+LAB-DATENSATZ · SYNTHETISCH · NUR DOKUMENTATIONSADRESSEN
+
+09:15 CET | Meldung von Mira, Standort Werkstatt
+„Das Statusboard hat gestern noch funktioniert. Seit dem angekündigten
+DNS-Umbau baut mein Browser keine Verbindung auf. Der Link im Handbuch
+lautet http://status.nordstern.test/.“
+
+09:17 CET | Change-Vermerk CH-022
+srv1 hat die neue Lab-Adresse 192.0.2.41. Alt: 192.0.2.40.
+Der alte Server ist abgeschaltet. Das Board soll intern auf TCP/80 laufen.
+Keine öffentliche Freigabe und kein Zugriff aus dem Gastnetz.
+
+09:19 CET | Werkstatt-Client · zwei getrennte Versuche
+
+    $ getent ahostsv4 status.nordstern.test
+    192.0.2.40     STREAM status.nordstern.test
+    192.0.2.40     DGRAM
+    192.0.2.40     RAW
+
+    $ curl --connect-timeout 3 -sS -o /dev/null -w '%{http_code}\n' http://status.nordstern.test/
+    curl: (28) Failed to connect to status.nordstern.test port 80: Timeout was reached
+    000
+
+    $ curl --connect-timeout 3 -sS -o /dev/null -w '%{http_code}\n' \
+        --resolve status.nordstern.test:80:192.0.2.41 http://status.nordstern.test/
+    200
+
+09:21 CET | VM-Konsole srv1
+
+    $ ip -br -4 addr show dev enp1s0
+    enp1s0           UP             192.0.2.41/24
+
+    $ systemctl is-active nginx
+    active
+
+    $ sudo journalctl -u nginx --since 'today 09:00' -o short-iso --no-pager
+    2026-12-08T09:10:01+0100 srv1 systemd[1]: Reloading The nginx HTTP and reverse proxy server...
+    2026-12-08T09:10:01+0100 srv1 systemd[1]: Reloaded The nginx HTTP and reverse proxy server.
+
+    $ sudo tail -n 2 /var/log/nginx/access.log
+    192.0.2.73 - - [08/Dec/2026:09:19:24 +0100] "GET / HTTP/1.1" 200 412 "-" "curl/7.76.1"
+    192.0.2.41 - - [08/Dec/2026:09:20:56 +0100] "GET / HTTP/1.1" 200 412 "-" "curl/7.76.1"
+
+09:23 CET | Abzug vom internen DNS-Resolver 192.0.2.53
+
+    $ dig @192.0.2.53 status.nordstern.test A +noall +answer
+    status.nordstern.test.  241   IN  A   192.0.2.40
+
+Bearbeitungshinweis: Trenne Client, Namensauflösung, Netzpfad und Dienst.
+Welche Beobachtung grenzt den Fehler am besten ein? Was muss der
+DNS-Verantwortliche prüfen, bevor man zwischen einem alten Record und
+einem noch nicht abgelaufenen Cache unterscheidet? Woran sieht der Kunde,
+dass der normale Link wieder funktioniert?
+
+Nicht zum Abtippen auf echte Systeme: 192.0.2.0/24 und .test sind nur für
+Beispiele vorgesehen. Löse den Fall anhand der vorhandenen Belege.

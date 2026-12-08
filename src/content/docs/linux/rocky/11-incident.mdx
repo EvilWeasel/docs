@@ -1,0 +1,57 @@
+---
+title: "11 · Incident und Kundenkommunikation"
+description: "Analysiere einen realistischen Ausfall mit unvollständigen Informationen und schreibe ein brauchbares Statusupdate."
+sidebar:
+  order: 11
+---
+import Quiz from "/src/components/Quiz.astro";
+export const file = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/rocky-lab/incident-dossier.txt`;
+
+**Ticket NS-017:** „Die Nordstern-Seite geht seit dem Change nicht mehr.“ Das ist die Meldung. Nicht die Ursache. Du bekommst eine Akte, wie sie dir auch im Bereitschaftsdienst jemand übergeben könnte: ein bisschen Zeitlinie, Auszüge vom Client, ein Journal und ein Weblog.
+
+<a href={file} download>Incident-Akte NS-017 herunterladen (.txt)</a>
+
+## Runde 1: Was weißt du wirklich?
+
+Lies die Akte einmal komplett. Beantworte dann schriftlich, **bevor** du anfängst, Befehle zu raten:
+
+1. Welche Nutzergruppe meldet welchen Effekt?
+2. Bei welchem Versuch sieht der Client einen Fehler? Welcher Versuch taucht im Weblog auf?
+3. Welche einzelne Änderung am zweiten Client-Versuch führt zum Erfolg? Was bleibt dabei gleich?
+4. Welchen einzelnen Test würdest du als Nächstes ausführen? Was würde welches Ergebnis bedeuten?
+
+Benutze für echte Befehle ausschließlich `srv1` in deinem Lab. Adressen und Hostnamen in der Akte sind Beispiele für die Auswertung.
+
+## Runde 2: Hypothese und Eingriff trennen
+
+| Beobachtung | Naheliegende Fragen | Änderung, die jetzt noch warten kann |
+| --- | --- | --- |
+| Name löst nicht auf | Nutzt der Client den richtigen Resolver? Gibt es einen aktuellen Record? | nginx-Konfig neu schreiben |
+| Ein TCP-Timeout ohne Antwort | Ist der Dienst auf der erwarteten Adresse erreichbar? Erlaubt die richtige Zone den Traffic? | Benutzerdaten oder Zertifikate austauschen |
+| HTTP 4xx oder 5xx | Welcher Server antwortet? Was sagt das Log zur gleichen Zeit? | Firewall auf Verdacht komplett öffnen |
+| Webprozess stoppt nach einer Änderung | Welche Config wurde geändert? Besteht sie den Syntaxcheck? | Betriebssystem neu installieren |
+
+Schreibe **eine** Änderung auf, die den befundeten Fehler korrigiert, und **eine** Rücknahme für den Fall, dass sie nicht hilft. Prüfe danach zuerst denselben fehlgeschlagenen Pfad und anschließend, ob der reguläre Betrieb wiederhergestellt ist. In einer echten Kundenumgebung ist das abgestimmt mit dem jeweiligen Owner.
+
+<details>
+<summary>Einordnung und Lösungshinweise</summary>
+
+Sortiere die Belege nach Zeit **und** Perspektive. Die DNS-Ausgabe zeigt, wohin der Client tatsächlich geht. Das Journal zeigt einen erfolgreichen Reload. Der Timeout am alten Ziel taucht im Access-Log von srv1 nicht auf. Der Versuch mit identischem HTTP-Hostnamen und der neuen IP landet dagegen bei nginx und bekommt 200. Eine Antwort mit richtigem Status und Nordstern-Inhalt aus dem internen Netz ist der Schlusspunkt. Bei einem alten DNS-Ziel bestätigst du das Soll zuerst mit dem DNS-Owner und prüfst nach einer Korrektur wieder mit dem Resolver des betroffenen Clients. Im Lab genügt es, die Belege zu analysieren und die normalen Erfolgstests an deinem eigenen Dienst zu zeigen.
+
+</details>
+
+## Runde 3: Das Update, das der Kunde gebrauchen kann
+
+Schreibe maximal **vier Sätze**: Auswirkung, aktueller Befund, nächster Schritt, nächster Update-Zeitpunkt. Beispiel:
+
+> Ein Teil des internen Teams kann die Statusseite derzeit nicht öffnen. Der Webserver liefert die Seite lokal aus; wir prüfen jetzt die Namensauflösung aus dem betroffenen Netz. Bis zur Prüfung bleibt der bekannte Ersatzkanal für Statusmeldungen in Benutzung. Nächstes Update um 10:30 Uhr oder früher, wenn die Seite für die betroffenen Nutzer wieder erreichbar ist.
+
+Nach der Wiederherstellung ergänzt du Uhrzeit und Beleg, und bei einem echten Vorfall dokumentierst du eine verhältnismäßige Vorbeugung. Zum Beispiel den DNS-Eintrag in die Change-Checkliste aufnehmen, nicht ein neues Freigabesystem für drei Admins einführen.
+
+<Quiz question="Der Name zeigt aus dem Kundennetz noch auf die alte Adresse. Mit der neuen Adresse liefert derselbe Client die Nordstern-Seite. Welcher nächste Schritt folgt aus diesem Befund?" options={[
+  {text:"Die erwartete Adresse mit dem DNS-Owner abgleichen und anschließend aus dem betroffenen Netz erneut testen.", correct:true, feedback:"Das prüft genau den Pfad, der aktuell zum falschen Ziel führt."},
+  {text:"Auf srv1 die Firewall komplett deaktivieren.", feedback:"Der Client hat den neuen Server bereits erreicht. Eine pauschal offene Firewall repariert keinen DNS-Eintrag."},
+  {text:"Den Incident schließen, weil die neue Adresse direkt funktioniert.", feedback:"Der Kunde benutzt den Namen. Sein normaler Zugangsweg ist noch nicht wiederhergestellt."}
+]} />
+
+**Weiter:** [Abschlussprojekt und Übergabe](../12-capstone/)

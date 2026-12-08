@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 387" role="img">
+<title>Restore ist erst der Anfang</title><desc>Separates Restore, fachliche und technische Abnahme, Freigabe und Kundenübergabe.</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M1 1L5 3.5 1 6" fill="none" stroke="#3f5b62" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="0.85" fill="#ccdcda"/></pattern></defs>
+<rect width="780" height="387" fill="#f5faf9"/><rect width="780" height="387" fill="url(#grid)" opacity=".73"/>
+<rect x="0" y="0" width="780" height="5" rx="0" fill="#176856" stroke="transparent"/>
+<text x="18" y="26.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="780"><tspan x="18" dy="0">NORDSTERN / BETRIEB / 04</tspan></text>
+<text x="18" y="59.94" fill="#132e32" font-family="system-ui, sans-serif" font-size="29" font-weight="800"><tspan x="18" dy="0">Restore ist erst der Anfang</tspan></text>
+<text x="18" y="87.76" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="16" font-weight="500"><tspan x="18" dy="0">Erst separat wiederherstellen, dann prüfen und kontrolliert wieder öffnen.</tspan></text>
+<rect x="18" y="126" width="167" height="97" rx="10" fill="#e5eff9" stroke="#2d5a89"/>
+<text x="31" y="146.32" fill="#2d5a89" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="31" dy="0">01 · RESTORE</tspan></text>
+<text x="31" y="172.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="31" dy="0">Restore</tspan></text>
+<text x="31" y="193.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="31" dy="0">Archiv in Testziel</tspan><tspan x="31" dy="18.75">auspacken.</tspan></text>
+<rect x="212" y="126" width="167" height="97" rx="10" fill="#fff1d9" stroke="#875319"/>
+<text x="225" y="146.32" fill="#875319" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="225" dy="0">02 · PRÜFEN</tspan></text>
+<text x="225" y="172.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="225" dy="0">Funktionstest</tspan></text>
+<text x="225" y="193.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="225" dy="0">Inhalt, Rechte,</tspan><tspan x="225" dy="18.75">Kontext und HTTP.</tspan></text>
+<rect x="406" y="126" width="167" height="97" rx="10" fill="#deefe9" stroke="#176856"/>
+<text x="419" y="146.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="419" dy="0">03 · FREIGEBEN</tspan></text>
+<text x="419" y="172.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="419" dy="0">Umschalten</tspan></text>
+<text x="419" y="193.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="419" dy="0">Erst danach den</tspan><tspan x="419" dy="18.75">Traffic erlauben.</tspan></text>
+<rect x="600" y="126" width="167" height="97" rx="10" fill="#ffffff" stroke="#466367"/>
+<text x="613" y="146.32" fill="#466367" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="613" dy="0">04 · ÜBERGEBEN</tspan></text>
+<text x="613" y="172.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="613" dy="0">Übergabe</tspan></text>
+<text x="613" y="193.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="613" dy="0">Stand, RPO/RTO,</tspan><tspan x="613" dy="18.75">nächste Schritte.</tspan></text>
+<polyline points="187,170 209,170" fill="none" stroke="#3f5b62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="381,170 403,170" fill="none" stroke="#3f5b62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="575,170 597,170" fill="none" stroke="#3f5b62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="292,225 292,261" fill="none" stroke="#9d3e38" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+<rect x="211" y="267" width="547" height="64" rx="10" fill="#fbe7e5" stroke="#9d3e38"/>
+<text x="225" y="287.32" fill="#9d3e38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="780"><tspan x="225" dy="0">STOPP / WENN EIN CHECK SCHEITERT</tspan></text>
+<text x="225" y="313.9" fill="#132e32" font-family="system-ui, sans-serif" font-size="15" font-weight="550"><tspan x="225" dy="0">Abweichung protokollieren. Bei 02 bleiben; Traffic unverändert.</tspan></text>
+<text x="18" y="361.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="550"><tspan x="18" dy="0">Abnahme: Zeitpunkt, Prüfergebnis und verbleibende Risiken im Übergabe-Ticket festhalten.</tspan></text>
+</svg>

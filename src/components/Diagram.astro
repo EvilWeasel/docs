@@ -1,13 +1,23 @@
 ---
 import ExcalidrawDiagram from "./react/ExcalidrawDiagram";
 
+const diagramDimensions = {
+  "firewall-flow": { landscape: 383, portrait: 487 },
+  "image-size": { landscape: 394, portrait: 370 },
+  "git-objects": { landscape: 387, portrait: 487 },
+  "rocky-network": { landscape: 446, portrait: 673 },
+  "rocky-permissions": { landscape: 416, portrait: 634 },
+  "rocky-defense": { landscape: 387, portrait: 622 },
+  "rocky-recovery": { landscape: 387, portrait: 642 },
+} as const;
+
 interface Props {
-  diagram: "firewall-flow" | "image-size" | "git-objects";
+  diagram: keyof typeof diagramDimensions;
   title: string;
   description: string;
 }
 const { diagram, title, description } = Astro.props;
-const dimensions = diagram === "image-size" ? { landscape: 394, portrait: 370 } : { landscape: diagram === "git-objects" ? 387 : 383, portrait: 487 };
+const dimensions = diagramDimensions[diagram];
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 <ExcalidrawDiagram

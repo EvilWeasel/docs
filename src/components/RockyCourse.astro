@@ -1,0 +1,69 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const root = `${base}/linux/rocky`;
+const tracks = [
+  { title: "Deine Werkbank", description: "VM aufsetzen, dich auf der Shell zurechtfinden und prüfen, wem du Rechte gibst.", mark: "01", lessons: [
+    ["01-install", "Rocky Linux installieren", "60–90 min"], ["02-shell", "Auf der Shell arbeiten", "60–80 min"], ["03-access", "Benutzer, Gruppen & Rechte", "60–80 min"], ["04-packages", "Pakete und Updates", "40–60 min"],
+  ] },
+  { title: "Erster Service", description: "Den Statusdienst bereitstellen, aus zwei Perspektiven prüfen und absichern.", mark: "02", lessons: [
+    ["05-network", "Netzwerk, DNS & SSH", "60–90 min"], ["06-services", "systemd und Logs", "45–60 min"], ["07-web", "Statusseite mit nginx", "60–90 min"], ["08-hardening", "Den Dienst absichern", "60–90 min"],
+  ] },
+  { title: "Betrieb übernehmen", description: "Ausfall erkennen, Backup zurückspielen und zeigen, dass der Dienst wieder funktioniert.", mark: "03", lessons: [
+    ["09-observe", "Monitoring & Diagnose", "55–75 min"], ["10-recovery", "Backup und Restore", "70–100 min"], ["11-incident", "Incident & Kundenkommunikation", "50–70 min"], ["12-capstone", "Abschlussprojekt & Übergabe", "90–120 min"],
+  ] },
+];
+---
+<div class="academy not-content">
+  <header class="academy-brief">
+    <div><p class="eyebrow"><span aria-hidden="true"></span> EVILDOCS / LINUX OPERATIONS LAB</p>
+    <p class="mission">Ein Server. Ein Kunde.<br />Ein Dienst, der bleiben soll.</p>
+    <p>Nordstern braucht eine interne Statusseite. Du baust sie auf einem frischen Rocky Linux auf und übergibst sie so, dass jemand anderes sie morgen übernehmen kann.</p>
+    <a class="start" href={`${root}/01-install/`}>Mit der VM anfangen <span aria-hidden="true">→</span></a></div>
+    <div class="topology" aria-label="Kursaufbau: Client prüft den Rocky-Linux-Server. Server sichert auf separates Ziel.">
+      <span>01 / CLIENT</span><strong>Dein Rechner</strong><i aria-hidden="true">↓ <span>prüft HTTP</span></i>
+      <span>02 / SERVER</span><strong>srv1<span> · Rocky Linux 9</span></strong><i aria-hidden="true">↓ <span>sichert</span></i>
+      <span>03 / RECOVERY</span><strong>Separates Ziel</strong>
+    </div>
+  </header>
+  <div class="academy-stats"><span><strong>12</strong> Lektionen</span><span><strong>12–16 h</strong> Richtwert</span><span><strong>Einsteiger</strong> Niveau</span></div>
+  <div class="academy-routes" aria-label="Kursplan">
+    {tracks.map(({title, description, mark, lessons}) => (
+      <section>
+        <header><p class="eyebrow">ETAPPE {mark}</p><h2>{title}</h2><p>{description}</p></header>
+        <ol>{lessons.map(([slug, name, duration]) => (
+          <li><a href={`${root}/${slug}/`}><strong>{name}</strong><span>{duration}</span></a></li>
+        ))}</ol>
+      </section>
+    ))}
+  </div>
+</div>
+<style>
+.academy { --lab-ink: var(--sl-color-white); --lab-dim: var(--sl-color-gray-2); --lab-accent: var(--sl-color-accent-high); color:var(--lab-ink); margin-block:1.55rem 2rem; }
+.academy-brief { padding:clamp(1.05rem,3vw,2rem); display:grid; grid-template-columns: minmax(0,1.3fr) minmax(0,.7fr); gap:clamp(1rem,3vw,2rem); align-items:center; background:var(--docs-panel); border:1px solid var(--docs-outline); border-top:.24rem solid var(--lab-accent); border-radius:1rem 1rem .35rem .35rem; }
+.eyebrow { color:var(--lab-accent); font:700 .75rem/1.5 var(--sl-font-mono); letter-spacing:.11em; }
+.academy-brief .eyebrow span { background:var(--lab-accent); display:inline-block; width:.5rem; height:.5rem; margin-inline-end:.4rem; border-radius:50%; vertical-align:.05em; }
+.mission { font-size:clamp(1.65rem,4vw,2.95rem); font-weight:800; letter-spacing:-.045em; line-height:1.08; margin:.6rem 0; }
+.academy-brief p:not(.eyebrow,.mission), .academy-routes section header > p:last-child { color:var(--lab-dim); max-width:42ch; margin:.4rem 0 .7rem; }
+.academy a.start { background:var(--sl-color-text-accent); color:var(--sl-color-bg); padding:.68rem .85rem; display:inline-flex; gap:.7rem; font-weight:750; border-radius:.4rem; text-decoration:none; margin-top:.55rem; }
+.academy a.start:hover { text-decoration:underline; }
+.topology { padding:1rem; border: 1px solid var(--docs-outline); background:var(--sl-color-bg); border-radius:.65rem; display:grid; gap:.16rem; font-family:var(--sl-font-mono); font-size:.86rem; }
+.topology > span { color:var(--lab-accent); font-size:.68rem; letter-spacing:.11em; font-weight:700; }
+.topology strong span { color:var(--lab-dim); font-size:.8rem; }
+.topology i { color:var(--lab-accent); font-style:normal; padding-block:.22rem; }
+.topology i span { color:var(--lab-dim); font-size:.72rem; }
+.academy-stats { display:grid; grid-template-columns:repeat(3,1fr); background:var(--sl-color-bg); border:1px solid var(--docs-outline); border-top:0; border-radius:0 0 .6rem .6rem; }
+.academy-stats span { display:grid; padding:.7rem; color:var(--lab-dim); font-size:.78rem; }
+.academy-stats span+span { border-inline-start:1px solid var(--docs-outline); }
+.academy-stats strong { color:var(--lab-ink); font-size:1.05rem; }
+.academy-routes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; margin-top:1.3rem; }
+.academy-routes section { border:1px solid var(--docs-outline); border-radius:.6rem; background:var(--docs-panel); }
+.academy-routes section header { padding:.85rem; min-height:9.2rem; }
+.academy-routes section h2 { font-size:1.2rem; margin:.24rem 0; }
+.academy-routes ol { margin:0; padding:0; list-style:none; }
+.academy-routes a { color:var(--lab-ink); padding:.62rem .85rem; border-top:1px solid var(--docs-outline); display:grid; text-decoration:none; line-height:1.34; }
+.academy-routes a span { color:var(--lab-dim); font: .73rem var(--sl-font-mono); padding-top:.27rem; }
+.academy a:focus-visible { outline:.16rem solid var(--lab-accent); outline-offset:.16rem; }
+.academy-routes a:hover { background:var(--sl-color-bg); color:var(--lab-accent); }
+@media(max-width: 760px) { .academy-routes { grid-template-columns:1fr; } .academy-routes section header { min-height:0; } }
+@media(max-width: 510px) { .academy-brief { grid-template-columns:1fr; } .topology { font-size:.79rem; } }
+</style>

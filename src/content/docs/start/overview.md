@@ -7,8 +7,8 @@ Du musst nicht von oben nach unten lesen. Fang bei dem an, was du **selbst auspr
 
 | Wenn du … | Fang hier an | Wenn du fertig bist, kannst du … |
 | --- | --- | --- |
-| dich zum ersten Mal auf einer Linux-Shell bewegst | [Linux: die erste Stunde](../../linux/linux-die-erste-stunde/) | dich orientieren, Dateien finden und erklären, als welcher Benutzer du arbeitest. |
-| herausfinden willst, warum ein Dienst nicht erreichbar ist | [Linux: Netzwerk](../../linux/linux-networking/) | Erreichbarkeit, Port, Anwendungsprotokoll und Firewall als separate Fragen prüfen. |
+| dich zum ersten Mal auf einer Linux-Shell bewegst | [Rocky Linux: vom ersten Login zum Kundendienst](../../linux/rocky/) | einen Rocky-Linux-Server installieren, absichern und bis zur Übergabe betreiben. |
+| herausfinden willst, warum ein Dienst nicht erreichbar ist | [Rocky Linux: Netzwerk und SSH](../../linux/rocky/05-network/) | Erreichbarkeit, Port, Anwendungsprotokoll und Firewall als separate Fragen prüfen. |
 | in PowerShell mehr als Textzeilen verarbeiten willst | [PowerShell: Daten verarbeiten](../../powershell/daten-verarbeiten/) | Eigenschaften gezielt filtern und Daten so exportieren, dass du sie wieder einlesen kannst. |
 | wissen willst, was Git wirklich speichert | [Git-Objekte](../../git/objects/) | Commit, Tree und Blob auseinanderhalten und erklären, was beim nächsten Commit mit dem Branch passiert. |
 | eine Anforderung in ein brauchbares Diagramm übersetzen willst | [UML im Überblick](../../uml/unified-modeling-language/) | entscheiden, ob gerade ein Ablauf, ein Zustand oder das Zusammenspiel mehrerer Beteiligter erklärt werden muss. |

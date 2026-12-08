@@ -90,7 +90,7 @@ export default function ExcalidrawDiagram({ title, description, preview, compact
   }
 
   return (
-    <figure className="lesson-diagram">
+    <figure className={dimensions.portrait >= 600 ? "lesson-diagram lesson-diagram--tall" : "lesson-diagram"}>
       <figcaption className="lesson-diagram__caption">
         <span className="lesson-diagram__label">EXCALIDRAW · LERNDIAGRAMM</span>
         <strong>{title}</strong>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 446" role="img">
+<title>Vom Namen zur Webseite</title><desc>Namensauflösung, privater Netzwerkpfad, Firewalld und nginx auf der Rocky-VM.</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M1 1L5 3.5 1 6" fill="none" stroke="#3f5b62" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="0.85" fill="#ccdcda"/></pattern></defs>
+<rect width="780" height="446" fill="#f5faf9"/><rect width="780" height="446" fill="url(#grid)" opacity=".73"/>
+<rect x="0" y="0" width="780" height="5" rx="0" fill="#176856" stroke="transparent"/>
+<text x="18" y="26.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="780"><tspan x="18" dy="0">NORDSTERN / NETZWERK / 01</tspan></text>
+<text x="18" y="59.94" fill="#132e32" font-family="system-ui, sans-serif" font-size="29" font-weight="800"><tspan x="18" dy="0">Vom Namen zur Webseite</tspan></text>
+<text x="18" y="87.76" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="16" font-weight="500"><tspan x="18" dy="0">Der Name wird aufgelöst. Die HTTP-Anfrage läuft danach über einen erreichbaren Pfad.</tspan></text>
+<rect x="19" y="123" width="193" height="93" rx="10" fill="#e5eff9" stroke="#2d5a89"/>
+<text x="32" y="143.32" fill="#2d5a89" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="32" dy="0">01 · CLIENT</tspan></text>
+<text x="32" y="169.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="32" dy="0">Browser / curl</tspan></text>
+<text x="32" y="190.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="32" dy="0">Öffnet http://srv1/</tspan></text>
+<rect x="19" y="255" width="193" height="93" rx="10" fill="#ffffff" stroke="#466367"/>
+<text x="32" y="275.32" fill="#466367" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="32" dy="0">A · AUFLÖSUNG</tspan></text>
+<text x="32" y="301.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="32" dy="0">DNS oder hosts</tspan></text>
+<text x="32" y="322.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="32" dy="0">Liefert eine Adresse.</tspan></text>
+<polyline points="78,219 78,249" fill="none" stroke="#2d5a89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+<polyline points="152,251 152,223" fill="none" stroke="#2d5a89" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+<rect x="260" y="123" width="207" height="93" rx="10" fill="#fff1d9" stroke="#875319"/>
+<text x="273" y="143.32" fill="#875319" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="273" dy="0">B · TRANSPORT</tspan></text>
+<text x="273" y="169.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="273" dy="0">Pfad zur VM</tspan></text>
+<text x="273" y="190.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="273" dy="0">Host-only / NAT-Forward</tspan></text>
+<polyline points="215,169 252,169" fill="none" stroke="#3f5b62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="505" y="104" width="256" height="254" rx="12" fill="transparent" stroke="#176856" stroke-dasharray="5 5"/>
+<text x="519" y="121.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="780"><tspan x="519" dy="0">SRV1 / ROCKY LINUX</tspan></text>
+<rect x="522" y="139" width="220" height="82" rx="10" fill="#deefe9" stroke="#176856"/>
+<text x="535" y="159.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="535" dy="0">02 · EINGANG</tspan></text>
+<text x="535" y="185.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="535" dy="0">firewalld</tspan></text>
+<text x="535" y="206.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="535" dy="0">Zone erlaubt HTTP?</tspan></text>
+<polyline points="470,169 515,169" fill="none" stroke="#3f5b62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<polyline points="630,224 630,250" fill="none" stroke="#3f5b62" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="522" y="256" width="220" height="83" rx="10" fill="#deefe9" stroke="#176856"/>
+<text x="535" y="276.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="535" dy="0">03 · LISTENER</tspan></text>
+<text x="535" y="302.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="535" dy="0">nginx</tspan></text>
+<text x="535" y="323.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="535" dy="0">Liefert eine HTTP-Antwort.</tspan></text>
+<text x="260" y="280.76" fill="#875319" font-family="system-ui, sans-serif" font-size="16" font-weight="750"><tspan x="260" dy="0">Keine Magie durch NAT:</tspan></text>
+<text x="260" y="308.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="260" dy="0">NAT allein erlaubt nicht</tspan><tspan x="260" dy="18.75">von außen den VM-Zugriff.</tspan></text>
+<polyline points="19,370 761,370" fill="none" stroke="#bfd1cd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="19" y="378" width="742" height="56" rx="10" fill="#deefe9" stroke="transparent"/>
+<text x="31" y="396.18" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13" font-weight="780"><tspan x="31" dy="0">DIAGNOSE</tspan></text>
+<text x="31" y="418.9" fill="#132e32" font-family="system-ui, sans-serif" font-size="15" font-weight="580"><tspan x="31" dy="0">Name, Erreichbarkeit, Firewall-Regel und Listener getrennt prüfen.</tspan></text>
+</svg>

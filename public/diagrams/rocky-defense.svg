@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 387" role="img">
+<title>Drei getrennte Entscheidungen</title><desc>Paketfilter, klassische Unix-Dateirechte und SELinux prüfen unterschiedliche Zugriffe.</desc>
+<defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path d="M1 1L5 3.5 1 6" fill="none" stroke="#3f5b62" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="0.85" fill="#ccdcda"/></pattern></defs>
+<rect width="780" height="387" fill="#f5faf9"/><rect width="780" height="387" fill="url(#grid)" opacity=".73"/>
+<rect x="0" y="0" width="780" height="5" rx="0" fill="#176856" stroke="transparent"/>
+<text x="18" y="26.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="780"><tspan x="18" dy="0">NORDSTERN / HARDENING / 03</tspan></text>
+<text x="18" y="59.94" fill="#132e32" font-family="system-ui, sans-serif" font-size="29" font-weight="800"><tspan x="18" dy="0">Drei getrennte Entscheidungen</tspan></text>
+<text x="18" y="87.76" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="16" font-weight="500"><tspan x="18" dy="0">Wenn die Seite nicht lädt: Prüfe die passende Ebene, statt alle Schutzschichten zu lockern.</tspan></text>
+<rect x="19" y="116" width="242" height="101" rx="10" fill="#e5eff9" stroke="#2d5a89"/>
+<text x="32" y="136.32" fill="#2d5a89" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="32" dy="0">01 · PAKET</tspan></text>
+<text x="32" y="162.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="32" dy="0">firewalld</tspan></text>
+<text x="32" y="183.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="32" dy="0">Erlaubt die Zone TCP/80?</tspan></text>
+<text x="32" y="204.04" fill="#2d5a89" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14" font-weight="600"><tspan x="32" dy="0">firewall-cmd</tspan></text>
+<rect x="269" y="116" width="242" height="101" rx="10" fill="#fff1d9" stroke="#875319"/>
+<text x="282" y="136.32" fill="#875319" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="282" dy="0">02 · DATEI</tspan></text>
+<text x="282" y="162.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="282" dy="0">Klassische Rechte</tspan></text>
+<text x="282" y="183.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="282" dy="0">Kommt nginx an die Datei?</tspan></text>
+<text x="282" y="204.04" fill="#875319" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14" font-weight="600"><tspan x="282" dy="0">ls -ld</tspan></text>
+<rect x="519" y="116" width="242" height="101" rx="10" fill="#deefe9" stroke="#176856"/>
+<text x="532" y="136.32" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="760"><tspan x="532" dy="0">03 · POLICY</tspan></text>
+<text x="532" y="162.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="532" dy="0">SELinux</tspan></text>
+<text x="532" y="183.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="532" dy="0">Passt das Label zur Policy?</tspan></text>
+<text x="532" y="204.04" fill="#176856" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14" font-weight="600"><tspan x="532" dy="0">ls -Zd</tspan></text>
+<rect x="19" y="236" width="742" height="105" rx="10" fill="#fbe7e5" stroke="#9d3e38"/>
+<text x="32" y="257.32" fill="#9d3e38" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12" font-weight="780"><tspan x="32" dy="0">BEISPIEL / HTTP 403</tspan></text>
+<text x="32" y="286.2" fill="#132e32" font-family="system-ui, sans-serif" font-size="20" font-weight="750"><tspan x="32" dy="0">Netz offen, Inhalt gesperrt</tspan></text>
+<text x="32" y="311.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="500"><tspan x="32" dy="0">Die Verbindung klappt. Jetzt Dateirechte und SELinux-Kontext prüfen, statt die Firewall umzubauen.</tspan></text>
+<text x="19" y="363.9" fill="#3f5b62" font-family="system-ui, sans-serif" font-size="15" font-weight="550"><tspan x="19" dy="0">Eine Konfigurationsänderung braucht einen passenden Beleg und einen erneuten Test.</tspan></text>
+</svg>

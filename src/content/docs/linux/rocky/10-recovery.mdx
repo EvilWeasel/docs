@@ -1,0 +1,77 @@
+---
+title: "10 · Backup und Restore"
+description: "Sichere Inhalte und Konfiguration und führe einen nachvollziehbaren Wiederherstellungstest aus."
+sidebar:
+  order: 10
+---
+import Quiz from "/src/components/Quiz.astro";
+import Diagram from "/src/components/Diagram.astro";
+
+**Ticket 010:** „Die Statusseite darf kaputtgehen. Aber wir müssen wissen, wie viel wir verlieren und wie schnell wir zurück sind.“ Das ist keine Produktbestellung für eine Backup-Software. Das sind zwei Anforderungen: **RPO** für den tolerierten Datenverlust und **RTO** für die Zeit bis zur Wiederherstellung.
+
+Beispiel: RPO 24 Stunden, RTO 60 Minuten. Ein archivierter Stand von gestern kann beim ersten Wert reichen. Ob du das zweite Ziel schaffst, weißt du erst nach einem Restore. Einen VM-Snapshot kannst du beim Üben zum Zurückspringen nutzen. Ist er auf derselben Platte wie die VM, hilft er dir nicht gegen den Verlust dieser Platte.
+
+<Diagram diagram="rocky-recovery" title="Vom Backup zurück in den Betrieb" description="Wiederherstellung ist erst nach Prüfung und Übergabe abgeschlossen." />
+
+## 1. Was brauchst du für einen Neuaufbau?
+
+Für dieses statische Lab: Rocky Linux 9, das nginx-Paket, `/etc/nginx/nginx.conf` und `/etc/nginx/conf.d/nordstern.conf`, der Inhalt unter `/var/www/nordstern`, plus ein Runbook für Firewall, SELinux und Monitoring. Das Archiv unten enthält **nur** Webdaten und die beiden nginx-Dateien. Der nächste Admin muss anhand deiner Notizen auch Timer und Freigabe wiederherstellen können. Private Schlüssel gehören in einen separat geschützten Prozess, nicht beiläufig ins Webarchiv.
+
+```bash
+umask 077
+mkdir -p "$HOME/nordstern-backup"
+backup="$HOME/nordstern-backup/nordstern-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+sudo tar --create --gzip --file=- --directory=/ \
+  etc/nginx/nginx.conf etc/nginx/conf.d/nordstern.conf var/www/nordstern \
+  > "$backup" && gzip -t -- "$backup"
+tar -tzf "$backup"
+(cd "${backup%/*}" && sha256sum "${backup##*/}" > "${backup##*/}.sha256")
+ls -lh "$backup" "$backup.sha256"
+```
+
+`sudo` braucht tar zum Lesen der Konfiguration. Die Umleitung gehört deiner Shell: Das Archiv landet trotzdem mit deinem Benutzer und dank `umask` privat. Behalte nur erfolgreich erzeugte Archive. Eine Prüfsumme entdeckt Schäden beim Kopieren; sie sagt allein nichts über manipulierte Quellen oder einen erfolgreichen Restore aus.
+
+Kopiere **beide Dateien** jetzt auf ein separates Ziel. Zum Beispiel eine zweite Test-VM, einen Host-Ordner über die Dateifreigabe deines Hypervisors oder ein externes Laufwerk. Bei echtem Kundenmaterial braucht dieses Ziel Zugriffsschutz und Verschlüsselung. Prüfe auf dem Ziel die Kopie: Wechsle ins Verzeichnis, in dem **beide** Dateien liegen, und führe `sha256sum --check DATEINAME.tar.gz.sha256` mit dem konkreten Namen aus. Nutze diese wieder eingelesene Kopie für den Test.
+
+## 2. Erst im Staging öffnen
+
+```bash
+# backup zeigt auf die geprüfte, lokal zugängliche Kopie.
+restore=$(mktemp -d)
+tar --no-same-owner --no-same-permissions -xzf "$backup" -C "$restore"
+find "$restore" -type f -print
+diff -u /var/www/nordstern/index.html "$restore/var/www/nordstern/index.html"
+```
+
+Du verwendest hier ausschließlich dein selbst erstelltes Archiv. Prüfe den Inhalt und die Dateiliste, bevor du etwas in den Dienst übernimmst. Bei einem fremden oder unbekannten Archiv ist das kein Freifahrtschein zum Entpacken auf dem Server.
+
+## 3. Restore-Drill: Eine verlorene Datei wiederbringen
+
+**Nur in der Kurs-VM**, mit vorhandenem Backup und dem Staging-Verzeichnis aus Schritt 2. Überprüfe, dass `index.html` in der Kopie existiert. Verschiebe dann nur die Live-Datei in dein privates Staging-Verzeichnis und beobachte den fehlgeschlagenen HTTP-Test. Stelle sie aus dem Archiv-Staging wieder her.
+
+```bash
+old="$restore/index.html.before-drill"
+test -s "$restore/var/www/nordstern/index.html" && \
+  sudo mv /var/www/nordstern/index.html "$old"
+# Erwartet: Fehler beim HTTP-Abruf, z. B. 403 ohne Index/Directory Listing.
+curl --fail --max-time 5 http://127.0.0.1/
+
+sudo install -o root -g root -m 0644 \
+  "$restore/var/www/nordstern/index.html" /var/www/nordstern/index.html
+sudo restorecon -v /var/www/nordstern/index.html
+curl --fail --max-time 5 http://127.0.0.1/ | grep -F Nordstern
+```
+
+Wenn die Wiederherstellung scheitert, spiel nicht an SELinux herum. Hol zuerst die ursprüngliche Seite mit `sudo mv -- "$old" /var/www/nordstern/index.html` zurück und kontrolliere das Label mit `ls -Z`. Die bisherige Datei liegt im privaten Staging-Verzeichnis, nicht im Webroot. Für den Nachweis genügen die Uhrzeiten und der erfolgreiche Body-Test.
+
+### Mehr Praxis: einmal auf einen neuen Server
+
+Für den stärkeren Nachweis nutze eine zweite Rocky-VM. Installiere nginx, prüfe die archivierten Configs, installiere Inhalt und Konfiguration wie in Lektion 07 und nutze `nginx -t`, `restorecon` und die HTTP-Abnahme. Stelle die Firewall-Regel anhand des Runbooks wieder her. Erst wenn ein vorgesehener Client die Seite sieht, ist der vollständige Service-Restore belegt.
+
+<Quiz question="Das Backup ist auf einer zweiten Platte. Die Prüfsumme stimmt. Was kannst du sicher sagen?" options={[
+  {text:"Die Wiederherstellung ist nachgewiesen.", feedback:"Dafür musst du Daten wiederherstellen und den Dienst auf dem vorgesehenen Weg prüfen."},
+  {text:"Die verglichenen Bytes stimmen, ein Restore-Test steht noch aus.", correct:true, feedback:"Die Integritätsprüfung ist ein guter Zwischenstand. Die Abnahme prüft zusätzlich Daten, Konfiguration, Labels und Kundensicht."},
+  {text:"RPO und RTO sind garantiert.", feedback:"Dafür brauchst du Alter bzw. Takt der Kopien und die gemessene Zeit des Drills."}
+]} />
+
+**Weiter:** [Incident und Kundenkommunikation](../11-incident/)

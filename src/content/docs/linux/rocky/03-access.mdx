@@ -1,0 +1,112 @@
+---
+title: "03 · Benutzer, Gruppen und Dateirechte"
+description: "Setz eine interne Nordstern-Ablage auf und belege, wer lesen, schreiben oder gar nicht hinein darf."
+sidebar:
+  order: 3
+---
+
+import Quiz from "/src/components/Quiz.astro";
+import Diagram from "/src/components/Diagram.astro";
+
+**Ticket NORD-03:** Zwei Leute bei Nordstern sollen gemeinsam Statusmeldungen vorbereiten. Die Kollegin aus dem Vertrieb darf diese Entwürfe nicht sehen. Die Redakteure brauchen keine Adminrechte. Bau das so, dass du es mit drei Testidentitäten nachvollziehen kannst. Rechne mit 45–60 Minuten.
+
+## Wer bist du für Linux?
+
+```bash
+id
+id -un
+id -gn
+getent group wheel
+sudo -l
+```
+
+Linux arbeitet mit numerischen Identitäten: **UID** für Benutzer, **GID** für Gruppen. Ein Benutzer hat eine primäre Gruppe und kann weitere Gruppen haben. Dein eigener Login ist für alltägliche Arbeit da; `sudo` führt eine konkrete Aufgabe unter einer anderen Identität aus. Standardmäßig ist das `root` (UID 0). `wheel` ist auf diesem Rocky-Lab die Administrative Gruppe; was sie wirklich darf, steht in der sudo-Policy, nicht im Gruppennamen.
+
+Ein Dienstkonto gehört einem Programm statt einer Person. Einen Login mit Shell oder Passwort braucht es für gewöhnlich nicht. Im Lab erzeugst du drei **Testidentitäten** ohne Shell-Login: `nora` und `rafi` im Redaktionsteam, `mika` außerhalb. Du kannst als Lab-Admin einzelne Befehle unter deren UID ausführen, ohne ihnen Passwörter zu geben.
+
+## Zahlen lesen, nicht auswendig beten
+
+`ls -l` zeigt z. B. `-rw-r-----`. Das erste Zeichen zeigt den Typ (`-` für Datei, `d` für Verzeichnis). Danach folgen drei Blöcke: **Owner**, **Group**, **Others**. In jeder Spalte steht `r` für 4, `w` für 2 und `x` für 1. `rw-r-----` wird damit zu `640`: Owner liest und schreibt (6), Gruppe liest (4), alle anderen bekommen nichts (0).
+
+| Recht | An einer Datei | An einem Verzeichnis |
+| --- | --- | --- |
+| `r` | Inhalt lesen | Namen der Einträge auflisten |
+| `w` | Inhalt verändern | Mit `x`: Einträge erstellen, umbenennen oder löschen |
+| `x` | Datei als Programm ausführen | Verzeichnis betreten bzw. einen bekannten Pfad darin verwenden |
+
+<Diagram diagram="rocky-permissions" title="Was darf ich mit diesem Pfad machen?" description="Datei- und Verzeichnisrechte unterscheiden; für den Zugriff zählt auch jedes übergeordnete Verzeichnis." />
+
+`x` auf **jedem** übergeordneten Verzeichnis gehört zum Zugriffspfad. Wenn dir eine Datei gehört, heißt das nicht, dass du sie durch ein verschlossenes Verzeichnis hindurch öffnen kannst. Und wer die Datei selbst nicht beschreiben darf, könnte sie in einem beschreibbaren gemeinsamen Ordner unter Umständen ersetzen. Für unveränderbare Freigaben reicht `chmod 444 datei` also nicht, wenn der Ordner für dieselben Personen schreibbar ist.
+
+## Gemeinsame Ablage bauen
+
+In einer frischen Kurs-VM einmal ausführen. Wenn ein Name schon existiert, prüf ihn erst mit `getent passwd nora` oder `getent group nordstern-edit`: Du willst keinen vorhandenen Benutzer zu einer Übungsidentität umbauen.
+
+```bash
+sudo groupadd nordstern-edit
+sudo useradd --no-create-home --shell /sbin/nologin nora
+sudo useradd --no-create-home --shell /sbin/nologin rafi
+sudo useradd --no-create-home --shell /sbin/nologin mika
+sudo usermod -aG nordstern-edit nora
+sudo usermod -aG nordstern-edit rafi
+sudo install -d -o root -g nordstern-edit -m 2770 /srv/nordstern-drafts
+id nora
+id mika
+ls -ld /srv/nordstern-drafts
+```
+
+`-aG` ergänzt eine Gruppe. Ohne `-a` würde `-G` die zusätzlichen Gruppen **ersetzen**, was bei einem echten Admin auch dessen `wheel`-Mitgliedschaft kosten kann. Eine schon offene Shell übernimmt neue Gruppen nicht rückwirkend; neuer Login, neue Prüfung. `sudo -u` startet unsere Tests unter der frisch aufgelösten Identität.
+
+Der Modus `2770` bedeutet hier: Owner und Gruppe haben vollen Zugriff, andere keinen. Die führende `2` ist **setgid**: Neu angelegte Dateien erben in diesem Verzeichnis die Gruppe `nordstern-edit`. Der Modus der Datei ergibt sich trotzdem aus dem Erstellungsmodus und der **umask**. Für unsere Textdatei macht `umask 007` aus dem üblichen Erstellungsmodus `666` den Modus `660`. Die umask in diesem Beispiel gilt nur in der kurzen Test-Shell, nicht systemweit.
+
+```bash
+sudo -u nora -- bash -c 'umask 007; printf "%s\n" "Wartungsfenster: Freitag 16 Uhr" > /srv/nordstern-drafts/status.txt'
+sudo stat -c '%A %a %U:%G %n' /srv/nordstern-drafts/status.txt
+sudo -u rafi -- cat /srv/nordstern-drafts/status.txt
+sudo -u rafi -- bash -c 'printf "%s\n" "Kontakt: internes Service Desk" >> /srv/nordstern-drafts/status.txt'
+sudo -u mika -- cat /srv/nordstern-drafts/status.txt
+```
+
+Erwartet: `660 nora:nordstern-edit`, Rafi kann lesen und ergänzen, Mika bekommt `Permission denied`. Die Umleitung steht jeweils **innerhalb** von `bash -c`, damit sie unter der Testidentität passiert und nicht in deiner eigenen Shell. `sudo cat` wäre kein nützlicher Beweis für Lesezugriff deiner Kollegen: Dann testest du als root.
+
+:::note[Entwurf ist keine Veröffentlichung]
+Dieses Verzeichnis ist eine private Teamablage. Später liefert ein separater Webdienst ausdrücklich freigegebene Inhalte aus. Gib dem Webdienst nicht nebenbei Zugriff aufs Redaktionsverzeichnis.
+:::
+
+<Quiz question="Die Datei gehört zur richtigen Gruppe und hat 660. Rafi ist in der Gruppe, bekommt aber beim Öffnen Permission denied. Welcher Check hilft als Nächstes?" options={[
+  {text: "chmod 777 auf die Datei, dann sollte es gehen.", feedback: "So würdest du Zugriff verschenken, ohne das Problem zu erklären. Fehlendes x an einem Elternverzeichnis behebt das nicht."},
+  {text: "Mit namei -l und id den Pfad und die wirksame Gruppenmitgliedschaft prüfen.", correct: true, feedback: "Rafi braucht Suchrecht auf jedem Verzeichnis im Pfad und muss den Gruppenwechsel in der aktuellen Sitzung wirksam haben."},
+  {text: "Rafi zu wheel hinzufügen, damit er das Dokument öffnen kann.", feedback: "Dateizugriff und Systemadministration sind verschiedene Rollen. wheel ist hier viel zu großzügig."}
+]} />
+
+## Werkstatt: Dokumentier die Zugriffsmatrix
+
+Mach aus „fühlt sich richtig an“ vier überprüfbare Aussagen. Nora schreibt, Rafi liest und ergänzt, Mika wird abgewiesen, und niemand aus der Redaktion braucht sudo. Prüfe danach, was passiert, wenn man für die Gruppe nur das Suchrecht am **Lab-Verzeichnis** wegnimmt, und stell den Ausgangszustand wieder her. Verändere dafür weder `/srv` selbst noch ein fremdes Verzeichnis.
+
+<details>
+<summary>Tipp: Drei Befehle fürs Ticket</summary>
+
+`namei -l Pfad` zeigt die Pfadbausteine mit ihren Rechten; `stat -c '%A %a %U:%G' Pfad` zeigt Modus, Owner und Gruppe. `sudo -l -U nora` prüft die sudo-Policy für Nora aus Sicht deines Admin-Kontos. Ein abgelehnter Zugriff ist bei Mika das gewünschte Ergebnis, kein Anlass, weiter Rechte zu verteilen.
+
+</details>
+
+<details>
+<summary>Muster: erst den Fehler sehen, dann korrigieren</summary>
+
+```bash
+sudo chmod g-x /srv/nordstern-drafts
+sudo -u rafi -- cat /srv/nordstern-drafts/status.txt
+sudo namei -l /srv/nordstern-drafts/status.txt
+sudo chmod 2770 /srv/nordstern-drafts
+sudo -u rafi -- cat /srv/nordstern-drafts/status.txt
+sudo -u mika -- cat /srv/nordstern-drafts/status.txt
+sudo -l -U nora
+```
+
+Rafis erste Leseprobe scheitert, die zweite gelingt. Mika bleibt draußen. Nora darf auf der frischen VM keine Befehle über sudo ausführen. Falls deine VM andere Regeln hat, notier den tatsächlichen Befund, statt die Standard-Policy blind zu übernehmen. Wenn du später eine sudo-Regel bearbeiten musst, nutze `visudo` zur Syntaxprüfung.
+
+</details>
+
+Zum Nachschlagen: [Rockys Admin Guide zu Benutzern](https://docs.rockylinux.org/9/books/admin_guide/06-users/) und [RHEL 9: Users, Groups und sudo](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/htmlsingle/configuring_basic_system_settings/index).
+
+**Weiter:** [Pakete, Updates und Neustarts](../04-packages/).

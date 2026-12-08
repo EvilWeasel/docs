@@ -1,0 +1,147 @@
+---
+title: "06 · Dienste betreiben und Logs lesen"
+description: "Einen systemd-Dienst starten, den Zustand prüfen und einen klar begrenzten Konfigurationsfehler mit dem Journal beheben."
+sidebar:
+  order: 6
+---
+
+import Quiz from "/src/components/Quiz.astro";
+
+Ein Dienst mit grünem Häkchen ist nicht automatisch ein funktionierendes Produkt. Und ein Dienst, der gerade läuft, kann nach einem Neustart trotzdem fehlen. Für Nordstern brauchst du dafür drei getrennte Antworten: **Läuft er? Startet er beim Boot? Liefert er, was der Kunde braucht?**
+
+**Du bist fertig, wenn:** Du eine Unit startest, ihren Zustand unterscheidest, einen absichtlich fehlerhaften Dateipfad mithilfe der Logs identifizierst und danach den Arbeitsstand sauber zurücksetzt. Etwa 45 Minuten.
+
+## Die ersten drei Befehle
+
+Auf `srv1`:
+
+```bash
+systemctl is-active sshd
+systemctl is-enabled sshd
+sudo journalctl -u sshd -b -n 20 --no-pager
+```
+
+| Aktion | Was sie ändert |
+| --- | --- |
+| `start` / `stop` | Den Zustand jetzt. |
+| `enable` / `disable` | Die Einbindung beim Start über passende Unit-Targets. Abhängigkeiten können eine Unit trotzdem aktivieren. |
+| `enable --now` | Aktiviert und startet. Praktisch beim erstmaligen Bereitstellen. |
+| `reload` | Bittet den **Dienst**, seine Konfiguration neu zu lesen, wenn er das unterstützt. |
+| `daemon-reload` | Lässt **systemd** seine Unit-Dateien neu laden. Startet deinen Dienst nicht neu. |
+
+`systemctl status` ist gut für den ersten Überblick, das Journal zum Eingrenzen. Filtere zuerst nach **Dienst und Boot**, dann nach Zeit. So musst du nicht mit `grep error` den kompletten Rechner durchsieben.
+
+## Übung: kontrollierter Ausfall einer Übungs-Unit
+
+Der folgende Prozess tut absichtlich nichts außer warten. Er bindet keinen Port, verarbeitet keine Kundendaten und läuft mit einer temporären, unprivilegierten Identität. Verwende ihn nur im Lab; lass `sshd` dabei in Ruhe.
+
+```bash
+sudo tee /etc/systemd/system/nordstern-drill.service >/dev/null <<'UNIT'
+[Unit]
+Description=Nordstern Systemd Uebung
+
+[Service]
+Type=exec
+DynamicUser=yes
+ExecStart=/usr/bin/sleep infinity
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+sudo systemctl daemon-reload
+sudo systemctl start nordstern-drill.service
+systemctl is-active nordstern-drill.service
+systemctl is-enabled nordstern-drill.service
+```
+
+Erwartet: `active` und `disabled`. Drückst du das in der Abnahme versehentlich als „dauerhaft eingerichtet“ durch, hast du vielleicht nach dem ersten Reboot ein Ticket. Es ist aber genauso legitim, diesen **temporären** Dienst nicht auf Autostart zu setzen.
+
+Setze jetzt einen fehlerhaften Override. `ExecStart=` ohne Wert ist hier bewusst gesetzt: Es leert den ursprünglichen Befehl, bevor du den neuen einträgst.
+
+```bash
+sudo install -d /etc/systemd/system/nordstern-drill.service.d
+sudo tee /etc/systemd/system/nordstern-drill.service.d/90-drill.conf >/dev/null <<'UNIT'
+[Service]
+ExecStart=
+ExecStart=/usr/local/bin/nordstern-drill-not-installed
+UNIT
+sudo systemctl daemon-reload
+sudo systemctl restart nordstern-drill.service
+```
+
+Der letzte Befehl **soll** fehlschlagen. Erfasse anschließend zuerst Belege. Was steht in der effektiven Unit? Wann fing es an? Welcher Pfad wurde tatsächlich aufgerufen?
+
+```bash
+systemctl cat nordstern-drill.service
+systemctl status nordstern-drill.service --no-pager
+sudo journalctl -u nordstern-drill.service -b --since "10 minutes ago" --no-pager
+```
+
+<details>
+<summary>Auflösung: Was zählt als Ursache?</summary>
+
+In `status` bzw. im Journal solltest du einen Hinweis auf das nicht ausführbare Ziel sehen, häufig `status=203/EXEC` zusammen mit dem fehlenden Programm. `203/EXEC` allein ist kein Beweis für „Datei fehlt“: Ein vorhandenes, aber nicht ausführbares Programm könnte einen ähnlichen Status liefern. Hier bestätigt `systemctl cat` den Override und `ls -l /usr/local/bin/nordstern-drill-not-installed` meldet, dass der Pfad fehlt.
+
+</details>
+
+Entferne **genau** den Übungs-Override, lade die Unit neu und belege die Wiederherstellung:
+
+```bash
+sudo rm /etc/systemd/system/nordstern-drill.service.d/90-drill.conf
+sudo systemctl daemon-reload
+sudo systemctl restart nordstern-drill.service
+systemctl is-active nordstern-drill.service
+systemctl show nordstern-drill.service -p MainPID -p ActiveState -p User -p DynamicUser
+```
+
+Erwartet: `active`, eine MainPID ungleich 0 und `DynamicUser=yes`. Zum Abschluss den Übungsdienst stoppen und die beiden für die Übung angelegten Pfade entfernen:
+
+```bash
+sudo systemctl stop nordstern-drill.service
+sudo rm /etc/systemd/system/nordstern-drill.service
+sudo rmdir /etc/systemd/system/nordstern-drill.service.d
+sudo systemctl daemon-reload
+```
+
+Wenn `rmdir` „directory not empty“ meldet, Inhalt prüfen statt pauschal zu löschen. Die alten Journalzeilen bleiben als Diagnosehistorie erhalten.
+
+## Zusatzübung: Journal-Ausgaben sinnvoll verdichten
+
+Die folgenden Befehle lesen echte Daten deiner VM. Die Anzahl ist absichtlich nicht vorgegeben. Starte mit einer kleinen Stichprobe, bevor du automatisch etwas zählst:
+
+```bash
+sudo journalctl -u sshd -b -n 40 --no-pager -o cat | head -n 5
+sudo journalctl -u sshd -b -n 40 --no-pager -o cat |
+  awk 'NF { print $1 }' | sort | uniq -c | sort -nr
+```
+
+`-o cat` gibt die Nachrichten ohne den Journal-Metadatenpräfix aus. `NF` bedeutet „Zahl der Felder“; nur nichtleere Zeilen gehen weiter. `$1` ist das erste durch Whitespace getrennte Feld. `uniq -c` zählt benachbarte gleiche Zeilen, deshalb kommt `sort` zuerst. Das zählt **Nachrichtenanfänge**, keine Sicherheitsereignisse. Lies für deine Schlussfolgerung immer ein paar Originalzeilen.
+
+**Üben ohne Journal-Vorgeschichte:** In einem eigenen Testordner legst du zwei Logdateien an. Lass dir mit `xargs` die Zeilenzahl je Datei zeigen; die Leerzeichen im Dateinamen bleiben erhalten:
+
+```bash
+mkdir -p "$HOME/nordstern-journal-lab"
+cd "$HOME/nordstern-journal-lab"
+printf 'Started web\nStopped web\nStarted timer\n' > 'dienst a.log'
+printf 'Started sshd\n' > 'dienst b.log'
+find . -maxdepth 1 -name '*.log' -type f -print0 | xargs -0 -r wc -l
+```
+
+`xargs` baut aus Eingabewerten **Argumente** für das nächste Programm. Normale Leerzeichen würden ohne das passende Trennformat Dateinamen zerlegen. `-print0` und `-0` verwenden gemeinsam Nullbytes als Trenner. `-r` verhindert bei GNU xargs einen Start ohne Eingabewert. Erwartet: drei Zeilen in A, eine in B. Wenn das echte Journal leer ist, kontrolliere als Nächstes Unit, Boot, Filter und Leserechte. „Nichts gefunden“ allein beweist weder einen Fehler noch einen gesunden Dienst.
+
+<Quiz question="Du hast eine systemd-Unit-Datei geändert. Was muss passieren, damit der bereits laufende Dienst mit ihrer neuen ExecStart-Zeile läuft?" options={[
+  { text: "daemon-reload und danach einen gezielten Neustart der Unit.", correct: true, feedback: "systemd muss die Unit neu einlesen; ein neuer Prozess startet erst durch den Neustart." },
+  { text: "Nur systemctl reload der Unit.", feedback: "Ein unterstützter reload liest meistens die Anwendungskonfiguration, nicht die Definition von ExecStart." },
+  { text: "Nur journalctl -f.", feedback: "Das Journal zeigt Ereignisse. Es ändert weder die Unit noch den laufenden Prozess." },
+]} />
+
+## Schichtübergabe in vier Zeilen
+
+1. **Symptom:** Übungsdienst startet seit dem Override nicht.
+2. **Beleg:** effektiver `ExecStart` und Zeitfenster im Journal.
+3. **Änderung:** nur `90-drill.conf` entfernt, Unit neu geladen.
+4. **Gegenprobe:** Dienst war wieder `active`, mit neuer MainPID. Danach bewusst abgebaut.
+
+Beim echten Webdienst kommt als fünfter Punkt die Sicht des Kunden hinzu: Eine HTTP-Anfrage muss den **richtigen Inhalt** liefern.
+
+Weiter: [Den ersten Kundendienst bereitstellen](../07-web/). Zum Nachschlagen: [systemd und Journal unter Enterprise Linux 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/configuring_basic_system_settings/index).

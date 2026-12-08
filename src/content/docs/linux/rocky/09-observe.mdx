@@ -1,0 +1,120 @@
+---
+title: "09 · Monitoring und Diagnose"
+description: "Lerne, wie du den Unterschied zwischen einem laufenden Prozess und einem funktionierenden Dienst misst."
+sidebar:
+  order: 9
+---
+import Quiz from "/src/components/Quiz.astro";
+import RockyTriage from "/src/components/RockyTriage.astro";
+
+**Ticket 009:** Nordstern möchte wissen, ob die Seite funktioniert. Dein erster Impuls: `systemctl status nginx`. Gut für dich, aber der Kunde öffnet keine systemd-Unit. Er öffnet eine Webseite. Heute baust du einen Check, der genau das misst.
+
+**Voraussetzung:** Der Dienst aus [Lektion 07](../07-web/) liefert unter `http://127.0.0.1/` einen Body mit „Nordstern“.
+
+## Drei Perspektiven, drei Fragen
+
+| Perspektive | Befehl | Frage |
+| --- | --- | --- |
+| Service-Manager | `systemctl is-active nginx` | Glaubt systemd, dass nginx läuft? |
+| Server | `curl --fail --max-time 5 http://127.0.0.1/` | Liefert nginx lokal brauchbares HTTP? |
+| Client | Derselbe HTTP-Test vom Host über den privaten Lab-Zugang | Kommt das beim Nutzer an? |
+
+Ein lokales **Ja** und ein externes **Nein** sind kein Widerspruch. Sie grenzen den Fehler ein. Schau dann nach Listener, Interface, Route und Firewall statt nginx auf Verdacht neu zu starten. Und ein HTTP 200 mit der falschen Startseite ist für Nordstern ebenfalls kein Erfolg.
+
+<RockyTriage />
+
+## Werkstatt: echter HTTP-Check per Timer
+
+Installiere ein kleines Script. Es benötigt als normaler Benutzer nur `curl` und `grep`. Der temporäre Dateiname ist zufällig, und die Datei wird nach dem Check entfernt.
+
+```bash
+sudo install -d -m 0755 /usr/local/libexec
+sudo tee /usr/local/libexec/nordstern-health >/dev/null <<'CHECK'
+#!/usr/bin/bash
+set -euo pipefail
+body=$(mktemp)
+trap 'rm -f -- "$body"' EXIT
+
+if ! curl --fail --silent --show-error --max-time 5 \
+  --output "$body" http://127.0.0.1/; then
+  echo 'Nordstern: HTTP-Abruf fehlgeschlagen' >&2
+  exit 1
+fi
+if ! grep -Fq 'Nordstern' "$body"; then
+  echo 'Nordstern: HTTP erreichbar, aber Inhalt passt nicht' >&2
+  exit 1
+fi
+echo 'Nordstern: HTTP und Inhalt geprüft'
+CHECK
+sudo chmod 0755 /usr/local/libexec/nordstern-health
+/usr/local/libexec/nordstern-health
+```
+
+Der direkte Start soll `Nordstern: HTTP und Inhalt geprüft` liefern. Falls nicht, kläre erst den manuellen Test. Ein Timer macht einen Fehler nur regelmäßiger.
+
+```bash
+sudo tee /etc/systemd/system/nordstern-health.service >/dev/null <<'UNIT'
+[Unit]
+Description=HTTP content check for Nordstern
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ExecStart=/usr/local/libexec/nordstern-health
+UNIT
+
+sudo tee /etc/systemd/system/nordstern-health.timer >/dev/null <<'UNIT'
+[Unit]
+Description=Run the Nordstern HTTP check regularly
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=1min
+Unit=nordstern-health.service
+
+[Install]
+WantedBy=timers.target
+UNIT
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now nordstern-health.timer
+sudo systemctl start nordstern-health.service
+systemctl list-timers --all nordstern-health.timer
+sudo journalctl -u nordstern-health.service -n 10 --no-pager
+```
+
+Der Check führt keine Reparaturen aus. Er läuft ohne dauerhaftes Benutzerkonto und mit schreibgeschütztem Systembereich; `PrivateTmp` gibt ihm trotzdem einen temporären Arbeitsbereich. Bei einer `oneshot`-Unit ist `inactive (dead)` **nach** erfolgreichem Lauf normal. Schau ins Journal und auf den Exit Status. Der Timer soll aktiv sein.
+
+## Lab: Kann dein Monitoring rot werden?
+
+**Nur auf deiner VM:** Behalte eine Konsole offen. Stoppe nginx kurz, führe den bestehenden Check manuell aus und beobachte den Fehler. Starte nginx danach wieder und prüfe den gleichen Weg. Du willst hier einen Ausfall nachweisen, keinen Server beschädigen.
+
+```bash
+sudo systemctl stop nginx
+sudo systemctl start nordstern-health.service   # soll fehlschlagen
+sudo journalctl -u nordstern-health.service -n 8 --no-pager
+sudo systemctl start nginx
+sudo systemctl start nordstern-health.service   # soll erfolgreich sein
+sudo journalctl -u nordstern-health.service -n 8 --no-pager
+```
+
+<details>
+<summary>Auswertung: Was gehört in dein Logbuch?</summary>
+
+Zwei Zeitpunkte, zwei beobachtete Resultate. Beim Ausfall meldet der Check einen Fehler beim HTTP-Abruf. Nach dem Start muss der Body wieder zum Kunden passen. Ein bloßes „nginx ist wieder active“ reicht nicht als zweiter Beleg.
+
+</details>
+
+Für einen echten Kundenbetrieb ergänzt du einen **externen** Check mit Alarmweg. Lege fest, wer den Alarm bearbeitet und wie ein geplanter Neustart als Wartungsfenster behandelt wird. Ein selbst abgestürzter Server kann seinen eigenen Ausfall nicht mehr melden.
+
+<Quiz question="Der Timer protokolliert Erfolg, aber Nordstern kommt vom Client nicht auf die Seite. Was bringt dich weiter?" options={[
+  {text:"nginx sofort neu starten.", feedback:"Das kann den Befund verwischen. Der Erfolg auf Loopback zeigt, dass nginx dort antwortet."},
+  {text:"Vom vorgesehenen Client testen und den Pfad ab dem Server-Listener prüfen.", correct:true, feedback:"Du vergleichst zwei Beobachtungspunkte. Namensauflösung, Netzpfad, Firewall und Bind-Adresse kommen erst außerhalb von Loopback ins Spiel."},
+  {text:"Den Timer häufiger laufen lassen.", feedback:"Mehr lokale Checks testen noch immer nicht die Kundensicht."}
+]} />
+
+**Weiter:** [Backup und Restore](../10-recovery/) · **Referenz:** [systemd.timer](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html)

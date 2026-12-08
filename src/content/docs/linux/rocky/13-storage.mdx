@@ -1,0 +1,70 @@
+---
+title: "Werkstatt · Storage und volle Volumes"
+description: Unterscheide Dateien, Dateisysteme und Mountpoints und löse ein Kapazitätsproblem auf einem sicheren Lab-Volume.
+sidebar:
+  order: 13
+---
+import Quiz from "/src/components/Quiz.astro";
+
+**Bonus-Ticket:** Nordstern möchte künftig monatliche Exporte behalten. Bevor du „mehr Platte“ beantragst, klärst du, **welches** Dateisystem voll ist und **was** darauf den Platz belegt. Übe das mit einer kleinen Image-Datei. Deine echten virtuellen Disks werden nicht formatiert.
+
+## Lies den Bestand
+
+```bash
+lsblk -o NAME,TYPE,SIZE,FSTYPE,MOUNTPOINTS
+df -hT / /var
+df -ih / /var
+findmnt --target /var
+sudo du -x -h --max-depth=1 /var | sort -h
+```
+
+- **Blockgerät:** Die virtuelle Disk oder eines ihrer logischen Geräte. `lsblk` zeigt dir unter anderem Partitionen und LVM-Geräte.
+- **Dateisystem:** Die Struktur, die Dateien verwaltet, häufig XFS auf Rocky. `df` zeigt den belegten Platz des Dateisystems.
+- **Mountpoint:** Wo dieses Dateisystem im Verzeichnisbaum sichtbar wird. `findmnt --target` beantwortet das für einen konkreten Pfad, auch wenn dieser Pfad nicht selbst der Mountpoint ist.
+- **Dateien:** `du -x` zählt sichtbare Inhalte, ohne auf andere Dateisysteme zu wechseln. `df` und `du` können abweichen. Zum Beispiel bleibt eine gelöschte, aber von einem Prozess noch geöffnete Datei belegt, bis der Prozess sie schließt.
+
+Schreib die tatsächliche Zuordnung für `/var` auf. Sie kann sich je nach Installation unterscheiden. Wenn das Archivverzeichnis zukünftig ein eigenes Volume ist, willst du vor einem großen Export **prüfen, dass es gemountet ist**. Sonst schreibst du bei ausgefallenem Mount in das darunterliegende Root-Dateisystem.
+
+## Lab: Kleines XFS-Volume, ohne eine Disk anzufassen
+
+Voraussetzung ist `mkfs.xfs`; installiere nötigenfalls `sudo dnf install xfsprogs`. Verwende eine **neue** leere Image-Datei.
+
+```bash
+scratch=$(mktemp -d)
+image="$scratch/nordstern-data.img"
+mountpoint="$scratch/volume"
+mkdir "$mountpoint"
+mkfs.xfs -d "file=1,name=$image,size=512m"
+sudo mount -o loop,nodev,nosuid "$image" "$mountpoint"
+findmnt --target "$mountpoint"
+df -hT "$mountpoint"
+```
+
+`file=1` sagt mkfs.xfs, dass das Ziel eine reguläre Datei statt eines Blockgeräts ist. Mit `mount -o loop` behandelt Linux die Datei als virtuelles Blockgerät. `mkfs` schreibt ein frisches Dateisystem auf sein Ziel; hier ist das sicher, weil du den neuen Dateipfad im privaten temporären Verzeichnis vorgibst. Auf einem vorhandenen Volume würde derselbe Befehl vorhandene Daten gefährden.
+
+Erzeuge eine kleine Exportdatei und ermittle den Platzverbrauch. Du musst das Dateisystem nicht wirklich volllaufen lassen.
+
+```bash
+sudo fallocate -l 16M "$mountpoint/export-lab.bin"
+df -hT "$mountpoint"
+sudo du -ahx "$mountpoint" | sort -h
+sudo umount "$mountpoint"
+findmnt --mountpoint "$mountpoint" || echo 'Lab-Volume ist ausgehängt'
+sudo mount -o loop,nodev,nosuid "$image" "$mountpoint"
+ls -lh "$mountpoint/export-lab.bin"
+sudo umount "$mountpoint"
+```
+
+Dasselbe Exportfile ist beim erneuten Mount sichtbar. Falls `umount` meldet, dass das Ziel belegt ist, verlasse das Verzeichnis in allen Terminals und schließe Prozesse, die dort noch arbeiten. `rm -- "$image"` räumt die Image-Datei auf, sobald das Volume sicher ausgehängt ist.
+
+## Von der Werkstatt zum Betrieb
+
+In einem echten Change entscheidest du bewusst zwischen eigener Partition, LVM-Volume oder Netzstorage. In `/etc/fstab` nutzt du für lokale Datenträger üblicherweise die **UUID** des Dateisystems, nicht einen zufälligen Gerätenamen wie `/dev/vdb`. Vor dem Boot prüfst du eine vorbereitete Tabelle mit `findmnt --verify` und einen Mount gezielt; danach belegt ein Neustart die Persistenz. Wenn ein Dienst dieses Volume zwingend braucht, verknüpfst du die Mount-Abhängigkeit mit seiner Unit statt im Fehlerfall still auf das Root-Dateisystem auszuweichen.
+
+<Quiz question="Im Exportordner ist ein Mount vorgesehen. Der Mount ist weg, aber der Ordner existiert noch. Was soll ein Importjob zuerst tun?" options={[
+  {text:"Mit mountpoint prüfen und bei fehlendem Mount abbrechen.",correct:true,feedback:"Ein existierendes Verzeichnis belegt kein eingehängtes Volume. Sonst schreibt der Job unbemerkt auf das darunterliegende Dateisystem."},
+  {text:"Den Export trotzdem starten und nur die Dateigröße beobachten.",feedback:"Die Datei landet dann womöglich auf dem Root-Dateisystem und füllt es."},
+  {text:"Den Ordner erneut mit mkdir anlegen.",feedback:"Ein neues Verzeichnis stellt das Dateisystem nicht wieder her."}
+]} />
+
+[Zurück zur Kursübersicht](../) · [Storage-Dokumentation für RHEL 9](https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/managing_file_systems/index)

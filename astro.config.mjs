@@ -27,7 +27,9 @@ export default defineConfig({
       locales: { root: { label: "Deutsch", lang: "de" } },
       favicon: "/favicon.svg",
       editLink: {
-        baseUrl: "https://github.com/evilweasel/docs/edit/main",
+        baseUrl: process.env.DOCS_PREVIEW === "1"
+          ? "https://github.com/evilweasel/docs/edit/redesign/rocky-linux-course"
+          : "https://github.com/evilweasel/docs/edit/main",
       },
       logo: { src: "./src/assets/docs-workbench.svg" },
       customCss: ["./src/fonts/font-face.css", "katex/dist/katex.min.css", "./src/styles/global.css"],
@@ -78,9 +80,27 @@ export default defineConfig({
           items: [{ autogenerate: { directory: "devsetup" } }],
         },
         {
-          label: "Linux",
-          items: [{ autogenerate: { directory: "linux" } }],
+          label: "Rocky Linux · Admin-Kurs",
+          items: [{ autogenerate: { directory: "linux/rocky" } }],
+        },
+        {
+          label: "Linux · Ältere Unterlagen",
           collapsed: true,
+          items: [
+            { slug: "linux/linux-geschichte" },
+            { slug: "linux/linux-installation" },
+            { slug: "linux/linux-install-hyperv" },
+            { slug: "linux/linux-install-wsl" },
+            { slug: "linux/linux-die-erste-stunde" },
+            { slug: "linux/linux-shells" },
+            { slug: "linux/linux-fs" },
+            { slug: "linux/linux-usermanagement" },
+            { slug: "linux/linux-paketmanagement" },
+            { slug: "linux/linux-networking" },
+            { slug: "linux/linux-processes" },
+            { slug: "linux/linux-logging" },
+            { slug: "linux/linux-cryptography" },
+          ],
         },
         {
           label: "PowerShell",
